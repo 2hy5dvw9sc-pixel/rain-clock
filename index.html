@@ -55,7 +55,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 <main>
 <section id="hero" class="in">
   <div><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
-  <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midday at the top"></svg>
+  <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midnight at the top"></svg>
     <div id="ctl" hidden><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours">
     <div class="ctl"><button id="now" hidden>Now</button></div></div>
   </div>
@@ -81,7 +81,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 16:15'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 16:30'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -135,7 +135,7 @@ function stages(){
 
 // ---- The dial
 const P = (r, a) => [180 + r * Math.sin(a), 180 - r * Math.cos(a)].map(v => v.toFixed(1));
-const ang = t => { const d = local(t); return ((d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600 + 12) % 24) / 24 * Math.PI * 2 }; // 24 hours round, midday at the top
+const ang = t => { const d = local(t); return (d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600) / 24 * Math.PI * 2 }; // 24 hours round, midnight at the top
 function dial(){
   const sl = slots(96), k = Math.min(+$('t').value, sl.length - 1), x = sl[k], now = nowS(), t = k ? x.s : now;
   let g = '<circle cx="180" cy="180" r="176" fill="var(--face)"/>';
@@ -148,7 +148,7 @@ function dial(){
       for (let t = from + 1200, i = 0; t < to - 900; t += 2400, i++) if (Math.abs(t - from - len / 2) > 2900) { const [a, b] = P(173 + [1.8, -2, .4][i % 3], ang(t)); g += `<circle cx="${a}" cy="${b}" r="${[1.5, 1, 1.9, 1.1][i % 4]}" fill="#fff"/>` } } }
   const sw = k => `<i style="background:${LIGHT[k][1]}"></i>`, edge = (k, side) => li.slice(side === 's' ? 1 : 0, side === 's' ? undefined : -1).find(q => q.k === k)?.[side], range = (k, name) => { if (!li.some(q => q.k === k)) return ''; const a = edge(k, 's'), b = edge(k, 'e'); return `<span>${sw(k)}${name} ${a && b ? clock(a) + ' to ' + clock(b) : 'all day'}</span>` };
   $('light').innerHTML = range('day', 'Daylight') + range('dark', 'Dark') + (li.some(q => q.k === 'dusk' || q.k === 'dawn') ? `<span>${sw('dusk')}Twilight</span>` : '') + '<span class="thin">Small numbers: temperature. Longer spokes: heavier rain.</span>';
-  for (let h = 0; h < 24; h++) { const n = (h + 12) % 24 / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
+  for (let h = 0; h < 24; h++) { const n = h / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
     else { const [a, b] = P(145, n); g += `<text x="${a}" y="${+b + 10}" font-size="29" font-weight="700">${h || '00'}</text>` } }
   sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(86, a), [x2, y2] = P(wet ? 86 + Math.min(41, 10 + 31 * Math.sqrt(s.p / 2.5)) : 86.1, a);
     g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`;
