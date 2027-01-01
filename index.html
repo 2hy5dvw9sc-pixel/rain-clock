@@ -39,7 +39,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #note{padding-top:8px;padding-bottom:8px}#demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 #demo button{border:2px solid;border-radius:99px;padding:0 14px}#demo [aria-pressed=true]{background:var(--ink);color:#12253d;border-color:var(--ink)}
 #hero{display:grid;gap:14px;padding-top:8px;padding-bottom:0;align-content:start;min-height:calc(100svh - 64px)}
-#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
+.bad,.warn{display:inline-block}#alert{display:inline-flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 13px 7px 10px;border-radius:12px;background:#ffd45e;color:#231a00;font-size:16px;font-weight:700;line-height:1.25;text-shadow:none}#alert.bad{background:#ff8a6b;color:#2b0800}#alert svg{flex:none}#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
 #dial{display:block;width:min(100%,430px,max(296px,36svh));margin:auto;touch-action:pan-y;cursor:pointer}
 #dial text{fill:var(--fi);text-anchor:middle;font-family:inherit}
 /* the whole bar takes the touch; the input inside keeps keyboard and VoiceOver control */
@@ -61,7 +61,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 <div id="note" class="in" role="status" hidden><p id="msg"></p><div id="demo"></div></div>
 <main>
 <section id="hero" class="in">
-  <div><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
+  <div><p id="alert" role="status" hidden></p><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
   <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midnight at the top"></svg>
     <div id="ctl" hidden><div id="bar"><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours"></div>
     <div class="ctl"><button id="now" hidden>Now</button></div></div>
@@ -85,10 +85,10 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
   <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div></div>
 </div></section>
 </main>
-<footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
+<footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 21:25'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 21:35'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -173,6 +173,18 @@ function dial(){
   $('t').setAttribute('aria-valuetext', `${k ? clock(t) : 'Now'}, ${deg(temp)}, ${what}`);
 }
 
+// ---- A banner for weather worth knowing about in the next 12 hours, the most serious first
+function alertOf(){
+  const now = nowS(), hrs = [...Array(13)].map((_, i) => now + i * 3600), at = t => t - now < 1800 ? 'now' : 'around ' + when(Math.round(t / 1800) * 1800), sl = slots(48);
+  const storm = hrs.find(t => codeAt(t) >= 95); if (storm) return ['bad', `Thunderstorm possible ${at(storm)}`];
+  const gustT = hrs.reduce((a, b) => hourly('wind_gusts_10m', b) > hourly('wind_gusts_10m', a) ? b : a), gust = Math.round(hourly('wind_gusts_10m', gustT)); if (gust >= 55) return ['bad', `Very strong wind ${at(gustT)}, gusts ${gust} mph`];
+  const snow = sl.find(x => x.p >= .1 && snowy(codeAt(x.s))); if (snow) return ['bad', snow.s <= now ? 'Snow falling now' : `Snow expected ${at(snow.s)}`];
+  const heavy = sl.find(x => x.p >= 1.5); if (heavy) return ['bad', heavy.s <= now ? 'Heavy rain now' : `Heavy rain ${at(heavy.s)}`];
+  if (gust >= 42) return ['warn', `Strong wind ${at(gustT)}, gusts ${gust} mph`];
+  const soon = sl.find(x => x.p >= .1); if (soon && soon.s > now && soon.s - now < 3600) return ['warn', `Rain on the way in ${span(soon.s - now)}`];
+  return null;
+}
+
 // ---- What to put on, and whether to take an umbrella
 function wear(){
   const now = nowS(), r = spells(slots(48)), hrs = [0, 1, 2, 3, 4, 5, 6].map(i => now + i * 3600), cold = Math.round(Math.min(...hrs.map(t => hourly('apparent_temperature', t)))), a = r[0];
@@ -215,7 +227,7 @@ function week(){
 function render(){
   if (!data) return;
   if (!slots(1).length) return fail('This forecast is out of date.');
-  const [h, s] = headline(); $('head').textContent = h; $('sub').textContent = s; $('wear').textContent = wear();
+  const [h, s] = headline(); $('head').textContent = h; $('sub').textContent = s; $('wear').textContent = wear(); const al = alertOf(); $('alert').hidden = !al; if (al) { $('alert').className = al[0]; $('alert').innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 18.800 17.500H1.200Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v4.200M10 14.700v.1" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>${al[1]}</span>` }
   $('unit').textContent = '°' + unit; $('place').textContent = PREVIEW ? 'Sample town' : place.name;
   for (const i of ['ctl', 'more', 'foot']) $(i).hidden = false;
   $('stamp').textContent = PREVIEW ? 'Sample weather.' : `Updated ${clock(fetched)}.`;
@@ -225,7 +237,7 @@ function say(m){ $('note').hidden = !m; $('msg').textContent = m || '' }
 function fail(m){ // never leaves an old or invented forecast looking current
   say(m); $('demo').innerHTML = '<button type="button" data-retry>Try again</button>';
   if (data && nowS() - fetched < 3 * 3600) { $('msg').textContent = `${m} Showing the forecast from ${clock(fetched)}.`; return }
-  data = null; $('head').textContent = 'No forecast right now'; $('sub').textContent = 'Check your connection, or search for a town.'; $('wear').textContent = ''; $('dial').innerHTML = '';
+  data = null; $('head').textContent = 'No forecast right now'; $('sub').textContent = 'Check your connection, or search for a town.'; $('wear').textContent = ''; $('alert').hidden = true; $('dial').innerHTML = '';
   for (const i of ['ctl', 'more', 'foot']) $(i).hidden = true;
 }
 
