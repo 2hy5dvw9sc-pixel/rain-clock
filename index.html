@@ -39,11 +39,11 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #note{padding-top:8px;padding-bottom:8px}#demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 #demo button{border:2px solid;border-radius:99px;padding:0 14px}#demo [aria-pressed=true]{background:var(--ink);color:#12253d;border-color:var(--ink)}
 #hero{display:grid;gap:14px;padding-top:8px;padding-bottom:0;align-content:start;min-height:calc(100svh - 64px)}
-#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty{display:none}
-#dial{display:block;width:min(100%,430px,max(240px,33svh));margin:auto;touch-action:pan-y;cursor:pointer}
+#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
+#dial{display:block;width:min(100%,430px,max(296px,36svh));margin:auto;touch-action:pan-y;cursor:pointer}
 #dial text{fill:var(--fi);text-anchor:middle;font-family:inherit}
 #t{width:100%;height:44px;accent-color:var(--now);margin:0}
-.ctl{display:flex;justify-content:space-between;align-items:start;gap:12px}#now{flex:none;min-height:40px;margin-top:-8px}.key{font-size:14px;line-height:1.4}#light{display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600;font-variant-numeric:tabular-nums}#light .thin{font-weight:400}#light i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.ctl{display:flex;justify-content:flex-end}#now{flex:none;min-height:40px;margin-top:-8px}.key{font-size:16px;line-height:1.5}#light{grid-column:1/-1;margin-bottom:-12px;display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600;font-variant-numeric:tabular-nums}#light .thin{font-weight:400}#light i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 @media(min-width:760px){h1{font-size:52px}#hero{grid-template-columns:1fr 1.1fr;gap:48px;padding-top:40px}#dial{width:min(100%,430px,60svh)}#hero .right{grid-column:2;grid-row:1}}
 </style>
 <header><time id="clock" aria-label="Local time"></time><button id="place" aria-expanded="false" aria-controls="find">Finding you…</button><button id="unit" aria-label="Switch temperature units">°C</button></header>
@@ -57,7 +57,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
   <div><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
   <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midday at the top"></svg>
     <div id="ctl" hidden><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours">
-    <div class="ctl"><p id="light" class="key"></p><button id="now" hidden>Now</button></div></div>
+    <div class="ctl"><button id="now" hidden>Now</button></div></div>
   </div>
 </section>
 <style>
@@ -67,12 +67,13 @@ dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;
 dt{font-weight:600}dd{margin:0}
 #days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
 .day b{font-weight:600}.day i{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
-.day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day span:last-child{text-align:right;font-weight:600}.day .w{font-size:14px;white-space:nowrap}
+.day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day span:last-child{text-align:right;font-weight:600}.day .w{font-size:15px;white-space:nowrap}
 footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}#upd{padding:0;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:760px){#more .in{grid-template-columns:1fr 1.1fr;gap:48px}}
 </style>
 <div class="pic"><p class="in"><span id="pic"></span> <button id="another" hidden>Show another landmark</button></p></div>
 <section id="more" hidden><div class="in">
+  <p id="light" class="key"></p>
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
   <div><h2>The week</h2><div id="days"></div></div>
 </div></section>
@@ -80,7 +81,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 15:36'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 15:45'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -110,7 +111,7 @@ const rel = (verb, t) => t - nowS() < 5400 ? verb + ' in about ' + span(t - nowS
 
 function headline(){
   const sl = slots(96), r = spells(sl), now = nowS(), a = r[0], end = sl.length ? sl.at(-1).s + Q : now;
-  if (!a) return ['Dry for the next 24 hours', 'No rain in sight.'];
+  if (!a) return ['Dry for the next 24 hours', ''];
   const w = wetWord(a.s);
   if (a.s <= now) {
     if (a.e >= end) return [w + ' for the next 24 hours', 'No real break in sight.'];
@@ -147,16 +148,16 @@ function dial(){
       for (let t = from + 1200, i = 0; t < to - 900; t += 2400, i++) if (Math.abs(t - from - len / 2) > 2900) { const [a, b] = P(173 + [1.8, -2, .4][i % 3], ang(t)); g += `<circle cx="${a}" cy="${b}" r="${[1.5, 1, 1.9, 1.1][i % 4]}" fill="#fff"/>` } } }
   const sw = k => `<i style="background:${LIGHT[k][1]}"></i>`, edge = (k, side) => li.slice(side === 's' ? 1 : 0, side === 's' ? undefined : -1).find(q => q.k === k)?.[side], range = (k, name) => { if (!li.some(q => q.k === k)) return ''; const a = edge(k, 's'), b = edge(k, 'e'); return `<span>${sw(k)}${name} ${a && b ? clock(a) + ' to ' + clock(b) : 'all day'}</span>` };
   $('light').innerHTML = range('day', 'Daylight') + range('dark', 'Dark') + (li.some(q => q.k === 'dusk' || q.k === 'dawn') ? `<span>${sw('dusk')}Twilight</span>` : '') + '<span class="thin">Longer spokes, heavier rain</span>';
-  for (let h = 0; h < 24; h += 2) { const [a, b] = P(150, (h + 12) % 24 / 24 * Math.PI * 2); g += `<text x="${a}" y="${+b + 6.5}" font-size="${h % 6 ? 16 : 20}" font-weight="${h % 6 ? 500 : 700}">${h || '00'}</text>` }
-  sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(86, a), [x2, y2] = P(wet ? 86 + Math.min(50, 10 + 40 * Math.sqrt(s.p / 2.5)) : 86.1, a);
+  for (let h = 0; h < 24; h++) { const n = (h + 12) % 24 / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
+    else { const [a, b] = P(145, n); g += `<text x="${a}" y="${+b + 10}" font-size="29" font-weight="700">${h || '00'}</text>` } }
+  sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(91, a), [x2, y2] = P(wet ? 91 + Math.min(36, 9 + 27 * Math.sqrt(s.p / 2.5)) : 91.1, a);
     g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`;
-    if (k && i === k) { const [c, d] = P(74, a); g += `<circle cx="${c}" cy="${d}" r="5" fill="var(--fi)"/>` } });
-  const n = ang(now), [a, b] = P(77, n), [c, d] = P(141, n);
-  g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="4" stroke-linecap="round"/>`;
+    if (k && i === k) { const [c, d] = P(81, a); g += `<circle cx="${c}" cy="${d}" r="6" fill="var(--fi)"/>` } });
+  const n = ang(now); for (const [from, to] of [[82, 124], [162, 179]]) { const [a, b] = P(from, n), [c, d] = P(to, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="6" stroke-linecap="round"/>` } // gap keeps the numbers clear
   paint(t, !k);
   const temp = k ? hourly('temperature_2m', t) : data.current.temperature_2m, feel = k ? hourly('apparent_temperature', t) : data.current.apparent_temperature;
   const what = x.p >= .1 ? force(x.p) + ' ' + wetWord(t).toLowerCase() : 'dry';
-  g += `<text x="180" y="150" font-size="17" font-weight="600">${k ? clock(t) : 'Now'}</text><text x="184" y="198" font-size="50" font-weight="700">${deg(temp)}</text><text x="180" y="220" font-size="15">feels ${deg(feel)}</text><text x="180" y="239" font-size="15" font-weight="600">${what}</text>`;
+  g += `<text x="180" y="135" font-size="21" font-weight="600">${k ? clock(t) : 'Now'}</text><text x="185" y="190" font-size="62" font-weight="700">${deg(temp)}</text><text x="180" y="216" font-size="21" font-weight="500">feels ${deg(feel)}</text><text x="180" y="240" font-size="21" font-weight="700">${what}</text>`;
   $('dial').innerHTML = g; $('now').hidden = !k;
   $('t').setAttribute('aria-valuetext', `${k ? clock(t) : 'Now'}, ${deg(temp)}, ${what}`);
 }
@@ -280,7 +281,7 @@ void main(){
   float bank = W + .004*(fbm(vec2(uv.x*asp*9., 4.))-.5);
   if (photo < .5 && uv.y < bank) { wet = 1.; wd = (bank-uv.y)/bank; float a = wd*(.5+.5*rain+wind*.012); float rp = noise(vec2(uv.x*asp*16., uv.y*620.*(1.-wd*.55)+T*.9))-.5, rq = noise(vec2(uv.x*asp*40.+T*.3, uv.y*900.*(1.-wd*.5)-T*.7))-.5;
     uv.x += (rp*.011+rq*.006)*a/asp; uv.y = bank + (bank-uv.y)*4.2 + (rp+rq)*.022*a; }
-  float shim = heat*smoothstep(.36,.08,uv.y); uv.x += shim*(sin(uv.y*430.-T*5.)*.0011+sin(uv.y*170.-T*3.1)*.0012); // heat shimmer
+  float shim = heat*smoothstep(.36,.08,uv.y); uv.x += shim*(sin(uv.y*430.-T*5.)*.0005+sin(uv.y*170.-T*3.1)*.0006); // heat shimmer
   float x = (uv.x-.5)*asp, h = clamp((uv.y-H)/(1.-H), 0., 1.);
   float day = smoothstep(-7., 9., el), full = smoothstep(4., 26., el), gold = smoothstep(-9., 0., el)*(1.-smoothstep(5., 20., el));
   vec3 zen = mix(vec3(.012,.022,.07), mix(vec3(.15,.27,.50), vec3(.11,.34,.68), full), day);
@@ -325,7 +326,7 @@ void main(){
   float far = H + .004 + .012*fbm(vec2(x*9., 2.)) + .004*noise(vec2(x*60., 1.));
   col = mix(col, mix(vec3(.13,.18,.13)*amb, air, .62), smoothstep(-e1, e1, far-uv.y)*(1.-photo));
   // the cathedral
-  float cw = min(asp*.98, asp > 1.05 ? .62 : .46), cx = asp > 1.05 ? -asp*.5+.06*asp+cw*.5 : 0.; vec2 m = vec2((x-cx)/cw+.5, (uv.y-H-.008)/(cw*.5));
+  float cw = min(asp*.98, asp > 1.05 ? .62 : mix(.46, .36, smoothstep(.5,.66,asp))), cx = asp > 1.05 ? -asp*.5+.06*asp+cw*.5 : 0.; vec2 m = vec2((x-cx)/cw+.5, (uv.y-H-.008)/(cw*.5));
   if (m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) { vec4 s = texture2D(C, vec2(m.x, 1.-m.y))*cath; if (s.a > .01) { s.rgb /= s.a;
     float face = .62 + .75*(s.b-.5)*clamp((sx-.31)*15., -1., 1.), isRoof = smoothstep(.52, .44, s.r)*(1.-smoothstep(.2,.5,s.g));
     vec3 stone = mix(vec3(1.,.93,.79), vec3(.80,.90,1.05), isRoof)*(s.r*1.12-.06); stone = mix(stone, vec3(.90,.94,1.), snow*isRoof*.85);
@@ -474,7 +475,7 @@ function usePhoto(cut, i){ sightNo = i; photoCv = cut.c; shape = cut; upload(); 
 function clearPhoto(){ photoCv = shape = null; if (cur) cur.photo = 0; if (aim) aim.photo = 0 }
 function dialIf(){ if (data) dial(); else paint(nowS(), true) }
 function fit(){ // size and position so the landmark fills the width beneath the clock
-  if (!shape) return; const asp = cv.clientWidth / Math.max(1, cv.clientHeight), wide = asp > 1.05, want = wide ? .40 : .295, h = Math.max(asp / shape.ar, Math.min(.62, want / shape.top)), w = h * shape.ar;
+  if (!shape) return; const asp = cv.clientWidth / Math.max(1, cv.clientHeight), wide = asp > 1.05, want = wide ? .40 : asp > .6 ? .26 : .295, h = Math.max(asp / shape.ar, Math.min(.62, want / shape.top)), w = h * shape.ar;
   const y = Math.max(-h * .42, Math.min(0, want - shape.top * h)), x = Math.min(-asp / 2, Math.max(asp / 2 - w, (wide ? -.1 * asp : 0) - shape.mid * w)); box = [x, y, w, h];
 }
 function upload(){ if (!gl || !photoCv) return; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, U.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photoCv) }
