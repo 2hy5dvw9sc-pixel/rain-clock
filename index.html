@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rain clock</title>
-<meta name="claude:search" content="A weather app built around a clock face, over a realistic animated sky that matches the sun, cloud, rain or snow at the time shown. Spokes around the next 12 hours show when rain falls and how hard, under a headline saying when it will start or stop. A slider checks any time, with practical answers and a seven day forecast below.">
+<meta name="claude:search" content="A weather app built around a clock face, over a realistic animated sky that matches the sun, cloud, rain or snow at the time shown. Spokes around a 24-hour dial show when rain falls and how hard, under a headline saying when it will start or stop. A slider checks any time, with practical answers and a seven day forecast below.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rain clock">
@@ -14,7 +14,7 @@ body{--bg:#2c4a6e;--ink:#fff;--fi:#fff;--face:rgba(8,20,38,.44);--panel:rgba(8,2
 body[data-sky=grey]{--bg:#4c5965}body[data-sky=night]{--bg:#0b1226}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
-h1,h2,p{margin:0}h1{font-size:clamp(34px,9vw,52px);line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}h1,#sub,#wear,#note,.key,header{text-shadow:0 1px 10px rgba(5,15,30,.45)}
+h1,h2,p{margin:0}h1{font-size:clamp(33px,9vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}h1,#sub,#wear,#note,.key,header{text-shadow:0 1px 10px rgba(5,15,30,.45)}
 h2{font-size:24px;line-height:1.15;font-weight:700}
 button,input{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer;font-weight:600}
 :focus-visible{outline:3px solid var(--now);outline-offset:2px}[hidden]{display:none!important}
@@ -30,7 +30,7 @@ header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);opacity:0;transition:opacity .2s}header.on::before{opacity:.97}
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}body{isolation:isolate}
 /* Opened from the home screen on a wide phone or tablet, that display floats at the top right */
-@media (display-mode:standalone) and (min-width:560px){header{min-height:84px;padding-right:160px}}
+@media (display-mode:standalone) and (min-width:560px){header{min-height:max(56px,calc(84px - env(safe-area-inset-right,0px)));padding-right:160px}}
 #place{padding:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 #unit{flex:none;min-width:44px}#clock{flex:none;font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #find{padding-top:8px;padding-bottom:12px}#find form{display:flex;gap:8px}
@@ -43,8 +43,8 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #dial{display:block;width:min(100%,430px,max(240px,33svh));margin:auto;touch-action:pan-y;cursor:pointer}
 #dial text{fill:var(--fi);text-anchor:middle;font-family:inherit}
 #t{width:100%;height:44px;accent-color:var(--now);margin:0}
-.ctl{display:flex;justify-content:space-between;align-items:center}.key{font-size:14px;line-height:1.4}#light{display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600;font-variant-numeric:tabular-nums}#light i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
-@media(min-width:760px){#hero{grid-template-columns:1fr 1.1fr;gap:48px;padding-top:40px}#dial{width:min(100%,430px,60svh)}#hero .right{grid-column:2;grid-row:1}}
+.ctl{display:flex;justify-content:space-between;align-items:start;gap:12px}#now{flex:none;min-height:40px;margin-top:-8px}.key{font-size:14px;line-height:1.4}#light{display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600;font-variant-numeric:tabular-nums}#light .thin{font-weight:400}#light i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+@media(min-width:760px){h1{font-size:52px}#hero{grid-template-columns:1fr 1.1fr;gap:48px;padding-top:40px}#dial{width:min(100%,430px,60svh)}#hero .right{grid-column:2;grid-row:1}}
 </style>
 <header><time id="clock" aria-label="Local time"></time><button id="place" aria-expanded="false" aria-controls="find">Finding you…</button><button id="unit" aria-label="Switch temperature units">°C</button></header>
 <div id="find" class="in" hidden>
@@ -55,9 +55,9 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 <main>
 <section id="hero" class="in">
   <div><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
-  <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Clock face showing rain over the next 12 hours"></svg>
-    <div id="ctl" hidden><input id="t" type="range" min="0" max="47" value="0" aria-label="Check a time in the next 12 hours">
-    <p id="light" class="key"></p><div class="ctl"><p class="key">Each spoke is 15 min. Longer is heavier.</p><button id="now" hidden>Now</button></div></div>
+  <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midday at the top"></svg>
+    <div id="ctl" hidden><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours">
+    <div class="ctl"><p id="light" class="key"></p><button id="now" hidden>Now</button></div></div>
   </div>
 </section>
 <style>
@@ -119,11 +119,11 @@ function headline(){
   return [rel(w + ' starts', a.s), a.e >= end ? 'It looks set in after that.' : `Expect ${force(a.max)} ${w.toLowerCase()} for about ${span(a.e - a.s)}.`];
 }
 
-// ---- Daylight, dusk and darkness over the next 12 hours (dusk ends when the sun is 6 degrees down)
+// ---- Daylight, dusk and darkness over the next 24 hours (dusk ends when the sun is 6 degrees down)
 const LIGHT = { day: ['Daylight', '#ffd45e'], dusk: ['Dusk', '#c39bff'], dawn: ['Dawn', '#c39bff'], dark: ['Dark', '#43539c'] };
 function lightAt(t){ const el = t => sunAt(t, PREVIEW ? 51.5 : place?.lat ?? 51.5, PREVIEW ? 0 : place?.lon ?? 0).el, e = el(t); return e > -.833 ? 'day' : e < -6 ? 'dark' : el(t + 60) > e ? 'dawn' : 'dusk' }
 function stages(){
-  const now = nowS(), end = now + 43200, out = [{ k: lightAt(now), s: now }], suns = [...data.daily.sunrise, ...data.daily.sunset];
+  const now = nowS(), end = now + 86400, out = [{ k: lightAt(now), s: now }], suns = [...data.daily.sunrise, ...data.daily.sunset];
   for (let t = now + 300; t <= end; t += 300) { const k = lightAt(t); if (k === out.at(-1).k) continue;
     let a = t - 300, b = t; while (b - a > 20) { const m = (a + b) / 2; if (lightAt(m) === k) b = m; else a = m }
     if (k === 'day' || out.at(-1).k === 'day') b = suns.find(x => Math.abs(x - b) < 600) ?? b; // match the forecast's own sunrise and sunset
@@ -133,21 +133,22 @@ function stages(){
 
 // ---- The dial
 const P = (r, a) => [180 + r * Math.sin(a), 180 - r * Math.cos(a)].map(v => v.toFixed(1));
-const ang = t => { const d = local(t); return (d.getUTCHours() % 12 + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600) / 12 * Math.PI * 2 };
+const ang = t => { const d = local(t); return ((d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600 + 12) % 24) / 24 * Math.PI * 2 }; // 24 hours round, midday at the top
 function dial(){
-  const sl = slots(48), k = Math.min(+$('t').value, sl.length - 1), x = sl[k], now = nowS(), t = k ? x.s : now;
+  const sl = slots(96), k = Math.min(+$('t').value, sl.length - 1), x = sl[k], now = nowS(), t = k ? x.s : now;
   let g = '<circle cx="180" cy="180" r="176" fill="var(--face)"/>';
   const li = stages();
-  for (const q of li) { const a1 = ang(q.s), sweep = Math.min(Math.PI * 2 - .001, (q.e - q.s) / 43200 * Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
+  for (const q of li) { const a1 = ang(q.s), sweep = Math.min(Math.PI * 2 - .001, (q.e - q.s) / 86400 * Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
   for (const q of li.slice(1)) if (q.k === 'day' || li[li.indexOf(q) - 1].k === 'day') { const [x1, y1] = P(164, ang(q.s)), [x2, y2] = P(180, ang(q.s)); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3"/>` }
-  for (const q of li) { const len = q.e - q.s, [x1, y1] = P(173, ang(q.s + len / 2)), at = `translate(${x1} ${y1})`; if (len < 4500) continue;
+  for (const q of li) { const wrap = li.length > 1 && li[0].k === li.at(-1).k; if (wrap && q === li[0]) continue; const from = q.s, to = wrap && q === li.at(-1) ? li[0].e + 86400 : q.e, len = to - from, [x1, y1] = P(173, ang(from + len / 2)), at = `translate(${x1} ${y1})`; if (len < 4500) continue;
     if (q.k === 'day') g += `<g transform="${at}"><circle r="10" fill="#ffd45e"/><circle r="4" fill="#7a4b00"/><path d="M0-8.500V-6M0 8.500V6M-8.500 0H-6M8.500 0H6M-6-6L-4.300-4.300M6 6L4.300 4.300M-6 6L-4.300 4.300M6-6L4.300-4.300" stroke="#7a4b00" stroke-width="1.700" stroke-linecap="round"/></g>`;
     if (q.k === 'dark') { g += `<g transform="${at}"><circle r="10" fill="#43539c"/><path d="M2.500-7A7.200 7.200 0 1 0 7 3.200 6 6 0 0 1 2.500-7Z" fill="#fff3c9"/></g>`;
-      for (let t = q.s + 900, i = 0; t < q.e - 600; t += 1260, i++) if (Math.abs(t - q.s - len / 2) > 1300) { const [a, b] = P(173 + [1.8, -2, .4][i % 3], ang(t)); g += `<circle cx="${a}" cy="${b}" r="${[1.5, 1, 1.9, 1.1][i % 4]}" fill="#fff"/>` } } }
-  $('light').innerHTML = li.map((q, i) => `<span><i style="background:${LIGHT[q.k][1]}"></i>${LIGHT[q.k][0]}${i < li.length - 1 ? ' to ' + clock(q.e) : ''}</span>`).join('');
-  for (let h = 1; h <= 12; h++) { const [a, b] = P(150, h / 12 * Math.PI * 2); g += `<text x="${a}" y="${+b + 7}" font-size="20" font-weight="${h % 3 ? 500 : 700}">${h}</text>` }
+      for (let t = from + 1200, i = 0; t < to - 900; t += 2400, i++) if (Math.abs(t - from - len / 2) > 2900) { const [a, b] = P(173 + [1.8, -2, .4][i % 3], ang(t)); g += `<circle cx="${a}" cy="${b}" r="${[1.5, 1, 1.9, 1.1][i % 4]}" fill="#fff"/>` } } }
+  const sw = k => `<i style="background:${LIGHT[k][1]}"></i>`, edge = (k, side) => li.slice(side === 's' ? 1 : 0, side === 's' ? undefined : -1).find(q => q.k === k)?.[side], range = (k, name) => { if (!li.some(q => q.k === k)) return ''; const a = edge(k, 's'), b = edge(k, 'e'); return `<span>${sw(k)}${name} ${a && b ? clock(a) + ' to ' + clock(b) : 'all day'}</span>` };
+  $('light').innerHTML = range('day', 'Daylight') + range('dark', 'Dark') + (li.some(q => q.k === 'dusk' || q.k === 'dawn') ? `<span>${sw('dusk')}Twilight</span>` : '') + '<span class="thin">Longer spokes, heavier rain</span>';
+  for (let h = 0; h < 24; h += 2) { const [a, b] = P(150, (h + 12) % 24 / 24 * Math.PI * 2); g += `<text x="${a}" y="${+b + 6.5}" font-size="${h % 6 ? 16 : 20}" font-weight="${h % 6 ? 500 : 700}">${h || '00'}</text>` }
   sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(86, a), [x2, y2] = P(wet ? 86 + Math.min(50, 10 + 40 * Math.sqrt(s.p / 2.5)) : 86.1, a);
-    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 8.5 : 5}" stroke-linecap="round"/>`;
+    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`;
     if (k && i === k) { const [c, d] = P(74, a); g += `<circle cx="${c}" cy="${d}" r="5" fill="var(--fi)"/>` } });
   const n = ang(now), [a, b] = P(77, n), [c, d] = P(141, n);
   g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="4" stroke-linecap="round"/>`;
@@ -267,7 +268,7 @@ function moonAt(t){ // the moon's real phase as an angle: 0 new, pi full
   const r = Math.PI / 180, d = t / 86400 - 10957.5, m = 218.316 + 13.176396 * d + 6.289 * Math.sin((134.963 + 13.064993 * d) * r), g = (357.529 + .98560028 * d) * r, s = 280.459 + .98564736 * d + 1.915 * Math.sin(g);
   return ((m - s) % 360 + 360) % 360 * r }
 const FRAG = `precision highp float;
-uniform vec2 R; uniform sampler2D C, P; uniform vec4 B; uniform float photo, cath, mo, storm, T, el, sx, cov, rain, snow, fog, wind;
+uniform vec2 R; uniform sampler2D C, P; uniform vec4 B; uniform float photo, cath, mo, storm, heat, T, el, sx, cov, rain, snow, fog, wind;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a*noise(p); p = mat2(1.6,1.2,-1.2,1.6)*p + 7.3; a *= .5; } return s; }
@@ -278,6 +279,7 @@ void main(){
   float bank = W + .004*(fbm(vec2(uv.x*asp*9., 4.))-.5);
   if (photo < .5 && uv.y < bank) { wet = 1.; wd = (bank-uv.y)/bank; float a = wd*(.5+.5*rain+wind*.012); float rp = noise(vec2(uv.x*asp*16., uv.y*620.*(1.-wd*.55)+T*.9))-.5, rq = noise(vec2(uv.x*asp*40.+T*.3, uv.y*900.*(1.-wd*.5)-T*.7))-.5;
     uv.x += (rp*.011+rq*.006)*a/asp; uv.y = bank + (bank-uv.y)*4.2 + (rp+rq)*.022*a; }
+  float shim = heat*smoothstep(.36,.08,uv.y); uv.x += shim*(sin(uv.y*430.-T*5.)*.0011+sin(uv.y*170.-T*3.1)*.0012); // heat shimmer
   float x = (uv.x-.5)*asp, h = clamp((uv.y-H)/(1.-H), 0., 1.);
   float day = smoothstep(-7., 9., el), full = smoothstep(4., 26., el), gold = smoothstep(-9., 0., el)*(1.-smoothstep(5., 20., el));
   vec3 zen = mix(vec3(.012,.022,.07), mix(vec3(.15,.27,.50), vec3(.11,.34,.68), full), day);
@@ -289,6 +291,8 @@ void main(){
   vec2 sp = vec2(sx*min(asp,1.5), H + .01 + .0105*clamp(el, -12., 36.)); float d = length(vec2(x, uv.y) - sp), up = smoothstep(-8., 1., el);
   float veil = 1.-smoothstep(.55, 1., cov);
   sky += warm*up*(.30*exp(-d*4.) + .55*exp(-d*17.))*mix(.25, 1., veil);
+  float an = atan(uv.y-sp.y, x-sp.x), beams = smoothstep(.30,.85, noise(vec2(an*5.5+T*.05, 3.))*.6+noise(vec2(an*13.-T*.08, 8.))*.5);
+  sky += warm*up*veil*beams*exp(-d*2.1)*(.13+.30*heat)*day; sky += warm*up*veil*heat*.16*exp(-d*(5.+.5*sin(T*.9)));
   float night = 1.-smoothstep(-13., -5., el);
   vec2 g = vec2(x, uv.y)*620., c = floor(g/6.); float st = hash(c), px = max(1., 620./R.y);
   float band = exp(-pow((x*.75+uv.y-.72)*4.2, 2.))*(.45+.9*fbm(vec2(x*7.+2., uv.y*7.)));   // a hint of the Milky Way
@@ -301,8 +305,8 @@ void main(){
   sky += late*vec3(.20,.24,.36)*(.5-.5*cos(mo))*(exp(-md*.28)*.9+exp(-md*.08)*.25);
   float lc = floor(T/8.), lt = T-lc*8.-1.5-3.5*hash(vec2(lc, 3.)), flash = storm*(step(0., lt)*exp(-lt*6.)*.75 + step(.26, lt)*exp(-(lt-.26)*4.)*.6), lx = (hash(vec2(lc, 8.))-.5)*asp*.8;
   // clouds on a flat layer, so they shrink and crowd towards the horizon
-  float z = 1./(h+.17); vec2 q = vec2(x*z*.95, z*1.5) + vec2(T*(.004+wind*.0006), T*.002);
-  vec2 w = vec2(fbm(q*1.1+3.), fbm(q*1.1+19.)); float n = fbm(q*1.25 + w*.9), n2 = fbm((q + normalize(vec2(sp.x-x, .35))*.13)*1.25 + w*.9);
+  float z = 1./(h+.17); vec2 q = vec2(x*z*.95, z*1.5) + vec2(-T*(.014+wind*.0012), T*.003);
+  vec2 w = vec2(fbm(q*1.1+3.+T*.012), fbm(q*1.1+19.-T*.010)); float n = fbm(q*1.25 + w*.9), n2 = fbm((q + normalize(vec2(sp.x-x, .35))*.13)*1.25 + w*.9);
   float th = mix(.74, .20, pow(cov, .8)), den = smoothstep(th, th+.24, n)*smoothstep(.0, .06, cov), sh = clamp(.55+(n-n2)*3.4-(n-th)*.55, 0., 1.);
   vec3 lit = mix(vec3(.13,.16,.25), mix(mix(vec3(.80,.80,.84), vec3(1.,.74,.56), gold*(1.-cov*.75)), vec3(1.), full), day);
   vec3 dark = mix(vec3(.035,.05,.10), mix(mix(vec3(.40,.44,.52), vec3(.50,.40,.47), gold*(1.-cov*.7)), vec3(.56,.63,.72), full), day);
@@ -310,16 +314,19 @@ void main(){
   vec3 cloud = mix(dark, lit, sh); cloud = mix(cloud, hor*mix(1.,.82,cov), (1.-smoothstep(0., .22, h))*.65);
   cloud += flash*vec3(.50,.55,.75)*(.25+.9*exp(-abs(x-lx)*3.5))*(.5+.5*sh);
   sky = mix(sky, cloud, den*.96);
-  float disc = (smoothstep(.026, .021, d) + .55*exp(-d*26.))*smoothstep(-2., 0., el)*veil*(1.-den*.85)*(1.-wet)*step(H+.02, uv.y), gm = (1.-wet)*smoothstep(H, H+.06, uv.y);
+  vec2 pq = vec2(x*2.1-T*(.016+wind*.0011), uv.y*4.3-T*.0015), pw = vec2(fbm(pq*1.6+T*.015), fbm(pq*1.6+11.)); float puffs = smoothstep(.12,.45,cov), lump = fbm(pq+pw*.55), bulk = noise(pq*.9+5.)*.34+lump*.80;
+  float pt = mix(.70,.50,smoothstep(.15,.95,cov)), pd = smoothstep(pt, pt+.07, bulk)*puffs*smoothstep(.20,.40,uv.y), top = clamp(.5+(lump-fbm(pq+pw*.55+vec2(.05,.16)))*4.6-(bulk-pt)*.5, 0., 1.);
+  vec3 puff = mix(dark*mix(1.,.86,cov), mix(lit, vec3(1.), .25*day*(1.-heavy)), top) + flash*.25; sky = mix(sky, puff, pd*.93); den = max(den, pd);
+  float disc = (smoothstep(.026+.011*heat, .021+.010*heat, d) + (.55+.25*heat)*exp(-d*(26.-9.*heat)))*smoothstep(-2., 0., el)*veil*(1.-den*.85)*(1.-wet)*step(H+.02, uv.y), gm = (1.-wet)*smoothstep(H, H+.06, uv.y);
   vec3 amb = mix(vec3(.05,.07,.13), mix(vec3(.60,.61,.68), vec3(1.), full), day)*(1.-heavy*.35) + flash*vec3(.34,.38,.50), air = mix(hor, cloud, cov*.6), col = sky;
   float e1 = 1.3/R.y, dusk = 1.-smoothstep(-5., 3., el), sunny = up*veil;
   // far fen treeline
   float far = H + .004 + .012*fbm(vec2(x*9., 2.)) + .004*noise(vec2(x*60., 1.));
   col = mix(col, mix(vec3(.13,.18,.13)*amb, air, .62), smoothstep(-e1, e1, far-uv.y)*(1.-photo));
   // the cathedral
-  float cw = min(asp*.98, .62), cx = asp > 1.05 ? -asp*.5+.06*asp+cw*.5 : 0.; vec2 m = vec2((x-cx)/cw+.5, (uv.y-H-.008)/(cw*.5));
+  float cw = min(asp*.98, asp > 1.05 ? .62 : .46), cx = asp > 1.05 ? -asp*.5+.06*asp+cw*.5 : 0.; vec2 m = vec2((x-cx)/cw+.5, (uv.y-H-.008)/(cw*.5));
   if (m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) { vec4 s = texture2D(C, vec2(m.x, 1.-m.y))*cath; if (s.a > .01) { s.rgb /= s.a;
-    float face = .62 + .75*(s.b-.5)*clamp((sx-.15)*8., -1., 1.), isRoof = smoothstep(.52, .44, s.r)*(1.-smoothstep(.2,.5,s.g));
+    float face = .62 + .75*(s.b-.5)*clamp((sx-.31)*15., -1., 1.), isRoof = smoothstep(.52, .44, s.r)*(1.-smoothstep(.2,.5,s.g));
     vec3 stone = mix(vec3(1.,.93,.79), vec3(.80,.90,1.05), isRoof)*(s.r*1.12-.06); stone = mix(stone, vec3(.90,.94,1.), snow*isRoof*.85);
     vec3 cc = stone*(amb*.66 + warm*sunny*.55*face*smoothstep(-3.,6.,el));
     cc += stone*vec3(1.,.70,.36)*dusk*(.50*exp(-m.y*1.5)+.10);                          // floodlights after sunset
@@ -363,10 +370,12 @@ void main(){
   if (snow > .01) for (int i = 0; i < 8; i++) { float k = float(i), s = 30.-k*3.5, sp2 = .050+k*.013; float sway = sin(T*(.5+k*.07)+uv.y*(5.-k*.3)+k*2.4)*(.010+.003*k) + sin(T*.23+uv.y*2.)*.02; vec2 p = vec2(x+sway+T*wind*.0011*(1.+k*.2), uv.y+T*sp2)*s, c4 = floor(p); float a = hash(c4+k*17.); vec2 o = vec2(hash(c4+1.+k), hash(c4+8.+k))*.64+.18;
     float rad = .07+.07*hash(c4+k*5.+2.), soft = k > 5.5 ? .0 : rad*.45;
     col = mix(col, vec3(1.)*mix(.60,1.,day), snow*step(.38, a)*smoothstep(rad, soft, length(fract(p)-o))*(k > 5.5 ? .55 : .50+.07*k)); }
+  col = mix(col, col*vec3(1.10,1.01,.86)+vec3(.02,.012,0.), heat*.65*day*veil);
   // keep words readable: soft limit on brightness where text sits
   float cap = mix(.36, .15, smoothstep(.52,.70,uv.y)*(asp > 1.05 ? max(smoothstep(.62,.40,uv.x), smoothstep(.86,.95,uv.y)) : 1.)), l = lum(clamp(col,0.,1.)), t2 = l > cap*.6 ? cap*.6 + cap*.4*(1.-exp(-(l-cap*.6)/(cap*.4))) : l;
+  float lp = pow(l, mix(1.12, 1.5, smoothstep(.36,.15,cap))), t3 = min(l, cap*1.28*lp/(lp+cap*.9)); t2 = mix(t2, t3, gm*day); // keeps light and shade in the clouds
   float sq = 1.-t2/max(l,.0001); col *= pow(t2/max(l,.0001), 1./2.2);
-  col = mix(col, vec3(.80,.98,1.20)*pow(t2, 1./2.2), smoothstep(0., .5, sq)*.7*smoothstep(.34,.44,uv.y)*(1.-gold*(1.-cov)*.7));
+  col = mix(col, vec3(.80,.98,1.20)*pow(t2, 1./2.2), smoothstep(0., .5, sq)*.7*mix(.12, 1., den)*smoothstep(.34,.44,uv.y)*(1.-gold*(1.-cov)*.7));
   if (storm > .01 && lt > 0. && lt < .75) { float by = uv.y*9., jag = (fbm(vec2(by*.9, lc*3.))-.5)*.34 + (noise(vec2(by*5., lc))-.5)*.030, bd = abs(x-lx-jag), br = abs(x-lx-jag-(.62-uv.y)*.55-(noise(vec2(by*4., lc+5.))-.5)*.05);
     float bolt = exp(-bd*900.)*1.6+exp(-bd*70.)*.35, side = (exp(-br*1100.)*.9+exp(-br*90.)*.18)*step(uv.y,.62)*smoothstep(.36,.50,uv.y);
     col += vec3(.86,.89,1.)*(bolt+side)*min(1.,flash*1.7)*gm; }
@@ -379,7 +388,7 @@ void main(){
   col = mix(col, mix(vec3(1.,.80,.50), vec3(1.,.97,.88), smoothstep(0., 12., el)), clamp(disc*disc, 0., 1.)*smoothstep(.72,.62,uv.y)); col += (hash(gl_FragCoord.xy)-.5)/200.;
   gl_FragColor = vec4(col, 1.);
 }`;
-const KEYS = ['el', 'sx', 'cov', 'rain', 'snow', 'fog', 'wind', 'photo', 'cath', 'mo', 'storm'], cv = $('sky'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+const KEYS = ['el', 'sx', 'cov', 'rain', 'snow', 'fog', 'wind', 'photo', 'cath', 'mo', 'storm', 'heat'], cv = $('sky'), calm = matchMedia('(prefers-reduced-motion:reduce)');
 let quality = 1, slow = 0, prev = 0, gl, noGL = false, U, art, aim = null, cur = null, last = 0, T0 = performance.now();
 function startGL(){
   gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) { noGL = true; return }
@@ -400,17 +409,17 @@ function draw(){ if (!gl) return noGL && still(); if (!cur) return; gl.uniform2f
 function frame(now){
   const step = now - prev; prev = now; slow = step > 42 && step < 400 ? slow + 1 : Math.max(0, slow - 1); if (slow > 25 && quality > .5) { quality *= .8; slow = 0; size() } // fewer pixels if the phone is struggling
   requestAnimationFrame(frame); if (!gl || !aim || document.hidden || calm.matches) return;
-  const moving = KEYS.some(k => Math.abs(aim[k] - cur[k]) > .004), gap = moving || aim.rain || aim.snow || aim.storm ? 24 : 66; // gentle on battery
+  const moving = KEYS.some(k => Math.abs(aim[k] - cur[k]) > .004), gap = moving || aim.rain || aim.snow || aim.storm || aim.heat > .05 ? 24 : 40; // gentle on battery
   if (now - last < gap || scrollY > innerHeight * .8 && !moving) return;
   const f = 1 - Math.exp(-Math.min(200, now - last) / 260); last = now; for (const k of KEYS) cur[k] += (aim[k] - cur[k]) * f; draw();
 }
 function paint(t, now){ // what the sky looks like at time t
-  const s = sunAt(t, PREVIEW ? 51.5 : place?.lat ?? 51.5, PREVIEW ? 0 : place?.lon ?? 0); let cov = .45, storm = 0, rain = 0, snow = 0, fog = 0, wind = 8;
+  const s = sunAt(t, PREVIEW ? 51.5 : place?.lat ?? 51.5, PREVIEW ? 0 : place?.lon ?? 0); let cov = .45, storm = 0, heat = 0, rain = 0, snow = 0, fog = 0, wind = 8;
   if (data) { const c = now ? data.current.weather_code : codeAt(t), x = slots(96).find(q => q.s + Q > t), wet = x && x.p >= .1, pow = wet ? Math.min(1, .3 + .55 * Math.sqrt(x.p / 2.5)) : 0;
     cov = ((now ? data.current.cloud_cover : hourly('cloud_cover', t)) ?? (c <= 1 ? 10 : c === 2 ? 50 : 100)) / 100; if (!isFinite(cov)) cov = .6; wind = Math.min(40, hourly('wind_gusts_10m', t) * .6) || 8;
-    if (snowy(c)) snow = wet || now ? 1 : 0; else rain = pow; if (wet) cov = Math.max(cov, .9); fog = c === 45 || c === 48 ? 1 : 0; if (c >= 95) { storm = calm.matches ? 0 : 1; cov = 1; rain = Math.max(rain, .5) } }
+    if (snowy(c)) snow = wet || now ? 1 : 0; else rain = pow; if (wet) cov = Math.max(cov, .9); const warmth = now ? data.current.temperature_2m : hourly('temperature_2m', t); heat = wet ? 0 : Math.max(0, Math.min(1, (warmth - 18) / 9)) * Math.max(0, Math.min(1, (.8 - cov) / .3)); fog = c === 45 || c === 48 ? 1 : 0; if (c >= 95) { storm = calm.matches ? 0 : 1; cov = 1; rain = Math.max(rain, .5) } }
   document.body.dataset.sky = s.el < -4 ? 'night' : cov > .7 ? 'grey' : 'day';
-  aim = { el: s.el, sx: .15 + s.side * .24, cov, rain, snow, fog, wind, photo: photoCv ? 1 : 0, cath: PREVIEW || isEly ? 1 : 0, mo: moonAt(t) * ((place?.lat ?? 51) < 0 && !PREVIEW ? -1 : 1), storm }; if (!cur || calm.matches) { cur = { ...aim }; if (!calm.matches) cur.photo = 0; draw() } else if (!gl) draw();
+  aim = { el: s.el, sx: .31 + s.side * .13, cov, rain, snow, fog, wind, photo: photoCv ? 1 : 0, cath: PREVIEW || isEly ? 1 : 0, mo: moonAt(t) * ((place?.lat ?? 51) < 0 && !PREVIEW ? -1 : 1), storm, heat }; if (!cur || calm.matches) { cur = { ...aim }; if (!calm.matches) cur.photo = 0; draw() } else if (!gl) draw();
 }
 // ---- The landmark: a well-known sight near you, with its sky swapped for the live one
 const KINDS = [[/cathedral|minster|castle|palace|abbey/, 3], [/tower|lighthouse|bridge|basilica|temple|mosque|monument|windmill|viaduct|ruins?\b|fort(ress)?\b|pier\b|country house|stately|chapel|arch\b/, 2.2], [/church|museum|landmark|priory|hall\b|historic|college|gatehouse|theatre|opera|statue|skyscraper|stadium|mountain|waterfall|lake|beach|garden/, 1.3]];
@@ -510,21 +519,21 @@ function openFind(v){ $('find').hidden = !v; $('place').setAttribute('aria-expan
 // ---- Sample data for the preview, in the same shape as the live feed
 function sample(kind){
   const off = -new Date().getTimezoneOffset() * 60, n = Math.floor(nowS() / Q) * Q, mid = Math.floor((n + off) / 86400) * 86400 - off, H = [...Array(168)].map((_, i) => mid + i * 3600);
-  const wet = { 'Raining now': [[0, 3, 1.1], [17, 24, .7]], 'Rain later': [[10, 19, 1.9], [34, 37, .3]], 'Clear day': [], 'Snow': [[0, 9, .8]], 'Thunderstorm': [[0, 6, 2.6]] }[kind], cold = kind === 'Snow' ? -2 : kind === 'Clear day' ? 21 : 9;
+  const wet = { 'Raining now': [[0, 3, 1.1], [17, 24, .7]], 'Rain later': [[10, 19, 1.9], [34, 37, .3]], 'Hot and sunny': [], 'Cloudy': [], 'Snow': [[0, 9, .8]], 'Thunderstorm': [[0, 6, 2.6]] }[kind], cold = kind === 'Snow' ? -2 : kind === 'Hot and sunny' ? 29 : 9;
   const m = [...Array(100)].map((_, i) => { let v = 0; for (const [a, b, x] of wet) if (i >= a && i < b) v = Math.max(.1, x * Math.sin((i - a + .7) / (b - a + .4) * Math.PI)); return v });
-  const temp = H.map(t => cold + 3 * Math.sin(((t - mid) / 3600 - 9) / 24 * 2 * Math.PI)), code = { 'Raining now': 61, 'Rain later': 3, 'Clear day': 0, 'Snow': 73, 'Thunderstorm': 95 }[kind], cc = { 'Raining now': 100, 'Rain later': 70, 'Clear day': 18, 'Snow': 95, 'Thunderstorm': 100 }[kind], D = [...Array(7)].map((_, i) => mid + i * 86400);
+  const temp = H.map(t => cold + 3 * Math.sin(((t - mid) / 3600 - 9) / 24 * 2 * Math.PI)), code = { 'Raining now': 61, 'Rain later': 3, 'Hot and sunny': 0, 'Cloudy': 3, 'Snow': 73, 'Thunderstorm': 95 }[kind], cc = { 'Raining now': 100, 'Rain later': 70, 'Hot and sunny': 12, 'Cloudy': 85, 'Snow': 95, 'Thunderstorm': 100 }[kind], D = [...Array(7)].map((_, i) => mid + i * 86400);
   return { utc_offset_seconds: off, current: { temperature_2m: cold + 1, apparent_temperature: cold - 1, weather_code: code, cloud_cover: cc }, minutely_15: { time: m.map((_, i) => n + (i + 1) * Q), precipitation: m },
     hourly: { time: H, temperature_2m: temp, apparent_temperature: temp.map(t => t - 2), weather_code: H.map(() => code), cloud_cover: H.map(() => cc), uv_index: H.map(t => cold > 15 ? Math.max(0, 6 * Math.sin(((t - mid) / 3600 % 24 - 6) / 12 * Math.PI)) : .5), wind_gusts_10m: H.map(() => kind === 'Rain later' ? 41 : 18) },
     daily: { time: D, weather_code: [code, 3, 61, 80, 2, 0, 1], temperature_2m_max: [3, 2, 1, 3, 5, 6, 4].map(x => cold + x), temperature_2m_min: [-3, -4, -2, -1, -2, 0, -3].map(x => cold + x), precipitation_probability_max: [wet.length ? 90 : 5, 20, 75, 60, 15, 5, 10], sunrise: D.map(t => t + 8.1 * 3600), sunset: D.map(t => t + 16.03 * 3600) } };
 }
 function demo(k){ demoKind = k; data = sample(k); fetched = nowS(); $('t').value = 0; say('Preview with sample weather:');
-  $('demo').innerHTML = ['Raining now', 'Thunderstorm', 'Snow', 'Rain later', 'Clear day'].map(x => `<button type="button" aria-pressed="${x === k}" data-k="${x}">${x}</button>`).join(''); render() }
+  $('demo').innerHTML = ['Raining now', 'Thunderstorm', 'Snow', 'Cloudy', 'Hot and sunny', 'Rain later'].map(x => `<button type="button" aria-pressed="${x === k}" data-k="${x}">${x}</button>`).join(''); render() }
 
 // ---- Controls
 $('t').oninput = () => data && dial();
 $('now').onclick = () => { $('t').value = 0; dial(); $('t').focus() };
 $('dial').onclick = e => { if (!data) return; const b = $('dial').getBoundingClientRect(), a = (Math.atan2(e.clientX - b.left - b.width / 2, b.top + b.height / 2 - e.clientY) + 2 * Math.PI) % (2 * Math.PI);
-  const gap = s => { const d = Math.abs(ang(s.s + Q / 2) - a); return Math.min(d, 2 * Math.PI - d) }, sl = slots(48); $('t').value = sl.reduce((m, s, i) => gap(s) < gap(sl[m]) ? i : m, 0); dial() };
+  const gap = s => { const d = Math.abs(ang(s.s + Q / 2) - a); return Math.min(d, 2 * Math.PI - d) }, sl = slots(96); $('t').value = sl.reduce((m, s, i) => gap(s) < gap(sl[m]) ? i : m, 0); dial() };
 $('unit').onclick = () => { unit = unit === 'C' ? 'F' : 'C'; store.set('unit', unit); $('unit').textContent = '°' + unit; render() };
 $('demo').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) demo(b.dataset.k); else if (place) load(); else locate() };
 $('place').onclick = () => PREVIEW ? say('Location and search work in the live app. Here, try each sky:') : openFind($('find').hidden);
