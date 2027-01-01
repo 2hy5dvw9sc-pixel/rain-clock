@@ -77,7 +77,7 @@ dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;
 dt{font-weight:600}dd{margin:0}
 .hint{font-size:15px;margin-top:6px}#days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
 .day b{font-weight:600}.day i{display:block;height:12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
-.day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day span:last-child{text-align:right;font-weight:600}.day .w{font-size:15px;white-space:nowrap}
+.day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day i+span{text-align:right;font-weight:600}.day:has(.sn){padding:11px 0 10px;row-gap:1px}.day .sn{grid-column:3/-1;font-size:15px;font-weight:600;color:var(--rain)}.day .w{font-size:15px;white-space:nowrap}
 footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}#upd{padding:0;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:760px){#more .in{grid-template-columns:1fr 1.1fr;gap:48px}}
 </style>
@@ -85,7 +85,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <section id="more" hidden><div class="in">
   <p id="light" class="key"></p>
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
-  <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div></div>
+  <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div><p class="hint" id="snhint" hidden>The snow notes compare the UK, European, US, German and French weather centres.</p></div>
 </div></section>
 <section id="alerts" class="alerts" hidden><div class="in"><h2>Alerts on this phone</h2><p id="alsay" role="status"></p><button type="button" id="alon" hidden>Turn on alerts</button>
   <div id="alcode" hidden><ol><li>Tap Copy code.</li><li>Open your GitHub page below and sign in.</li><li>Put <b>ALERTS</b> in the Name box, paste the code in the Secret box, and save.</li></ol>
@@ -96,7 +96,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 22:20'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 22:30'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -252,8 +252,9 @@ const HEAT = [[-5, [74, 124, 255]], [3, [104, 190, 255]], [9, [120, 222, 196]], 
 function heatOf(c){ const i = HEAT.findIndex(h => h[0] >= c), [a, b] = i < 0 ? [HEAT.at(-1), HEAT.at(-1)] : i === 0 ? [HEAT[0], HEAT[0]] : [HEAT[i - 1], HEAT[i]], t = b[0] === a[0] ? 0 : (c - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t))})` }
 function week(){
   const d = data.daily, lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), w = hi - lo || 1;
-  $('days').innerHTML = d.time.map((t, i) => { const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], name = dayNo(t) === dayNo(nowS()) ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][local(t).getUTCDay()];
-    return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%;background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(k => heatOf(a + (b - a) * k))})"></u></i><span>${deg(b)}</span></div>` }).join('');
+  let noted = false; $('days').innerHTML = d.time.map((t, i) => { const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], name = dayNo(t) === dayNo(nowS()) ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][local(t).getUTCDay()];
+    const v = name !== 'Today' && snowVotes?.at === place && snowVotes.days[t], snow = v && v[1] > 2 && v[0] > 1 ? `<span class="sn">${v[0] / v[1] > .6 ? 'Snow likely' : 'Snow possible'}, in ${v[0]} of ${v[1]} forecasts</span>` : ''; if (snow) noted = true;
+    return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%;background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(k => heatOf(a + (b - a) * k))})"></u></i><span>${deg(b)}</span>${snow}</div>` }).join(''); $('snhint').hidden = !noted;
 }
 
 function render(){
@@ -585,12 +586,20 @@ const skySize = new ResizeObserver(size);
 
 // ---- Live data
 async function get(u){ const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw Error(r.status); return await r.json() } finally { clearTimeout(t) } }
+// A second look for snow: how many weather centres have it on each day. Silent if it can't be fetched
+let snowVotes = null;
+async function countSnow(at){
+  if (PREVIEW || snowVotes?.at === at && nowS() - snowVotes.got < 3600) return;
+  try { const j = await get(`https://api.open-meteo.com/v1/forecast?latitude=${at.lat}&longitude=${at.lon}&daily=snowfall_sum&models=ukmo_seamless,ecmwf_ifs025,gfs_seamless,icon_seamless,meteofrance_seamless&timezone=auto&timeformat=unixtime&forecast_days=7`), k = Object.keys(j.daily).filter(k => k.startsWith('snowfall_sum_')), days = {};
+    j.daily.time.forEach((t, i) => { const v = k.map(k => j.daily[k][i]).filter(x => x != null); days[t] = [v.filter(x => x >= .1).length, v.length] });
+    snowVotes = { at, got: nowS(), days }; if (place === at && data) render() } catch {}
+}
 async function load(){
   findSights();
   const id = ++job, { lat, lon } = place;
   try {
     const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,cloud_cover&minutely_15=precipitation&forecast_minutely_15=100&hourly=temperature_2m,apparent_temperature,weather_code,cloud_cover,uv_index,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&timeformat=unixtime&wind_speed_unit=mph&forecast_days=7`);
-    if (id !== job) return; data = d; fetched = nowS(); say(place.rough ? 'Using a rough location from your internet connection. Tap the place name to change it.' : ''); $('demo').innerHTML = ''; render();
+    if (id !== job) return; data = d; fetched = nowS(); say(place.rough ? 'Using a rough location from your internet connection. Tap the place name to change it.' : ''); $('demo').innerHTML = ''; render(); countSnow(place);
   } catch { if (id === job) fail('Couldn’t reach the forecast.') }
 }
 function choose(p){ place = p; store.set('place', p); data = null; $('t').value = 0; $('place').textContent = p.name; openFind(false); load() }

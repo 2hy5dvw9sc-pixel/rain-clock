@@ -6,7 +6,7 @@ Behind the clock is a landmark near the chosen place. The app finds a well-known
 
 It is one file, `index.html`, with no build step and no API key. The small files beside it are only for the icon and alerts. It needs to be served over HTTPS so the browser will share your location.
 
-Under the clock it suggests the best time for a walk today and says whether frost is likely tonight.
+The week list mentions snow when at least two of five weather centres forecast it. Under the clock it suggests the best time for a walk today and says whether frost is likely tonight.
 
 ## Alerts on your phone
 
