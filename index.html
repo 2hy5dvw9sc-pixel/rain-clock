@@ -88,7 +88,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 17:36'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 18:55'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -313,6 +313,13 @@ void main(){
   vec3 stars = fine*mix(vec3(1.,.90,.78), vec3(.80,.90,1.), hash(c+21.));
   vec2 c2 = floor(g/64.), o2 = mod(g, 64.)-32.-(vec2(hash(c2+3.),hash(c2+9.))-.5)*44.; float big = step(.45, hash(c2+1.)), dd = length(o2), tw = .72+.28*sin(T*(1.+hash(c2+4.)*1.6)+hash(c2+2.)*40.);
   stars += big*tw*(exp(-dd*1.15/px)*1.3 + .16*exp(-dd*.34) + .5*exp(-abs(o2.x)*1.9-abs(o2.y)*.42) + .5*exp(-abs(o2.y)*1.9-abs(o2.x)*.42))*mix(vec3(1.,.88,.74), vec3(.78,.88,1.), hash(c2+6.));
+  // now and then a bright star glints, each at its own moment
+  float sp3 = fract(T/(7.+7.*hash(c2+12.))+hash(c2+15.)), glint = big*smoothstep(0.,.035,sp3)*smoothstep(.13,.04,sp3)*smoothstep(32.,22.,max(abs(mod(g.x,64.)-32.), abs(mod(g.y,64.)-32.)));
+  stars += glint*(1.5*exp(-dd*.55/px) + .30*exp(-dd*.16) + 1.1*exp(-abs(o2.x)*1.3-abs(o2.y)*.20) + 1.1*exp(-abs(o2.y)*1.3-abs(o2.x)*.20))*mix(vec3(1.,.92,.80), vec3(.82,.91,1.), hash(c2+6.));
+  // a shooting star every 13 seconds or so
+  float mc = floor(T/13.), fly = (T-mc*13.-1.-10.*hash(vec2(mc,4.)))/.95, shoot = 0.;
+  if (night > .2 && fly > 0. && fly < 1. && hash(vec2(mc,6.)) > .15) { float go = hash(vec2(mc,7.)) > .5 ? 1. : -1.; vec2 dir = normalize(vec2(go, -.30-.35*hash(vec2(mc,8.)))), rel = vec2(x, uv.y) - (vec2((hash(vec2(mc,9.))-.5)*asp*.7-go*.14, .68+.27*hash(vec2(mc,10.))) + dir*fly*.42);
+    float back = -dot(rel, dir), side3 = abs(rel.x*dir.y-rel.y*dir.x); shoot = sin(3.1416*fly)*(step(0.,back)*pow(max(0.,1.-back/.17),1.6)*(exp(-side3*650.)+.22*exp(-side3*140.)) + 1.2*exp(-length(rel)*260.)); }
   sky += night*band*vec3(.055,.06,.10);
   vec2 mp = asp > 1.05 ? vec2(-.30*asp, .60) : vec2(.40*asp, .785), mv = (vec2(x, uv.y)-mp)/.023; float md = length(mv), late = 1.-smoothstep(-9., -2., el);
   sky += late*vec3(.20,.24,.36)*(.5-.5*cos(mo))*(exp(-md*.28)*.9+exp(-md*.08)*.25);
@@ -394,6 +401,7 @@ void main(){
     col += vec3(.86,.89,1.)*(bolt+side)*min(1.,flash*1.7)*gm; }
   gm *= (1.-fog)*(1.-rain*.8);
   float moonA = smoothstep(1.03, .97, md)*late*gm*(1.-den*.82);
+  col += vec3(.90,.95,1.)*shoot*1.5*night*gm*(1.-den*.9);
   col += stars*night*gm*(1.-den)*(1.-moonA)*(1.-smoothstep(1.1,.98,md)*late);
   if (moonA > .001) { vec3 mn = vec3(mv, sqrt(max(0., 1.-md*md))); float tilt = .35; mn.xy = mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*mn.xy;
     float lit2 = smoothstep(-.04, .22, dot(mn, vec3(sin(mo), 0., -cos(mo)))), sea = smoothstep(.42,.62,fbm(mn.xy*1.7+4.1))*.30 + .12*fbm(mn.xy*7.);
