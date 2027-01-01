@@ -68,7 +68,7 @@ dt{font-weight:600}dd{margin:0}
 #days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
 .day b{font-weight:600}.day i{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
 .day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day span:last-child{text-align:right;font-weight:600}.day .w{font-size:14px;white-space:nowrap}
-footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}
+footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}#upd{padding:0;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:760px){#more .in{grid-template-columns:1fr 1.1fr;gap:48px}}
 </style>
 <div class="pic"><p class="in"><span id="pic"></span> <button id="another" hidden>Show another landmark</button></p></div>
@@ -77,9 +77,10 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
   <div><h2>The week</h2><div id="days"></div></div>
 </div></section>
 </main>
-<footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.</div></footer>
+<footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
+const BUILD = '2027-01-01 15:36'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -529,6 +530,19 @@ function sample(kind){
 function demo(k){ demoKind = k; data = sample(k); fetched = nowS(); $('t').value = 0; say('Preview with sample weather:');
   $('demo').innerHTML = ['Raining now', 'Thunderstorm', 'Snow', 'Cloudy', 'Hot and sunny', 'Rain later'].map(x => `<button type="button" aria-pressed="${x === k}" data-k="${x}">${x}</button>`).join(''); render() }
 
+// ---- Updates: look for a newer release on opening, on coming back, and every half hour
+let checked = 0;
+async function update(asked){
+  if (PREVIEW || !asked && Date.now() - checked < 120000) return; checked = Date.now(); const el = $('ver'); if (asked) el.textContent = 'Checking…';
+  try { const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text(), v = t.match(/const BUILD = '([^']+)'/)?.[1]; if (!v) throw 0;
+    let tried; try { tried = sessionStorage.getItem('rc-tried') } catch {}
+    if (v > BUILD && (asked || tried !== v)) { try { sessionStorage.setItem('rc-tried', v) } catch {} location.replace(location.pathname + '?v=' + encodeURIComponent(v)); return }
+    el.textContent = `Version ${BUILD}${asked ? ', the latest' : ''}.`;
+  } catch { el.textContent = `Version ${BUILD}.${asked ? ' Couldn’t check just now.' : ''}` }
+}
+$('ver').textContent = PREVIEW ? '' : `Version ${BUILD}.`; $('upd').hidden = PREVIEW; $('upd').onclick = () => update(true);
+update(); setInterval(() => { if (!document.hidden) update() }, 1800000);
+
 // ---- Controls
 $('t').oninput = () => data && dial();
 $('now').onclick = () => { $('t').value = 0; dial(); $('t').focus() };
@@ -557,7 +571,7 @@ function tick(){
   if (!PREVIEW && nowS() - fetched > 600) load(); else render();
 }
 tick(); setInterval(tick, 1000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; tick(); if (!PREVIEW && place && nowS() - fetched > 600) place.auto ? locate() : load() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; tick(); update(); if (!PREVIEW && place && nowS() - fetched > 600) place.auto ? locate() : load() });
 }
 </script>
 </body>
