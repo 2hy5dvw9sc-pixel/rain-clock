@@ -42,7 +42,14 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
 #dial{display:block;width:min(100%,430px,max(296px,36svh));margin:auto;touch-action:pan-y;cursor:pointer}
 #dial text{fill:var(--fi);text-anchor:middle;font-family:inherit}
-#t{width:100%;height:44px;accent-color:var(--now);margin:0}
+/* the whole bar takes the touch; the input inside keeps keyboard and VoiceOver control */
+#bar{height:56px;padding:0 8px;display:flex;align-items:center;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#t{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;pointer-events:none}
+#t::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:rgba(8,18,36,.7);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+#t::-moz-range-track{height:12px;border-radius:9px;background:rgba(8,18,36,.7);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-12px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#t::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:#fff;border:0}
+#bar.drag #t::-webkit-slider-thumb{box-shadow:0 0 0 8px rgba(255,255,255,.28),0 2px 8px rgba(0,0,0,.45)}
 .ctl{display:flex;justify-content:flex-end}#now{flex:none;min-height:40px;margin-top:-8px}.key{font-size:16px;line-height:1.5}#light{grid-column:1/-1;margin-bottom:-12px;display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600;font-variant-numeric:tabular-nums}#light .thin{font-weight:400}#light i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 @media(min-width:760px){h1{font-size:52px}#hero{grid-template-columns:1fr 1.1fr;gap:48px;padding-top:40px}#dial{width:min(100%,430px,60svh)}#hero .right{grid-column:2;grid-row:1}}
 </style>
@@ -56,7 +63,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 <section id="hero" class="in">
   <div><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
   <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midnight at the top"></svg>
-    <div id="ctl" hidden><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours">
+    <div id="ctl" hidden><div id="bar"><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours"></div>
     <div class="ctl"><button id="now" hidden>Now</button></div></div>
   </div>
 </section>
@@ -81,7 +88,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 16:30'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 17:05'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -549,7 +556,14 @@ $('ver').textContent = PREVIEW ? '' : `Version ${BUILD}.`; $('upd').hidden = PRE
 update(); setInterval(() => { if (!document.hidden) update() }, 1800000);
 
 // ---- Controls
-$('t').oninput = () => data && dial();
+let due = 0;
+const redraw = () => { if (!due) due = requestAnimationFrame(() => { due = 0; if (data) dial() }) }; // at most one redraw a frame, so dragging stays smooth
+$('t').oninput = redraw;
+const slide = e => { const b = $('t').getBoundingClientRect(), v = Math.round((e.clientX - b.left - 18) / (b.width - 36) * 95); $('t').value = v < 2 ? 0 : v; redraw() };
+$('bar').onpointerdown = e => { if (e.button) return; e.preventDefault(); $('bar').setPointerCapture(e.pointerId); $('bar').classList.add('drag'); slide(e) };
+$('bar').onpointermove = e => { if ($('bar').hasPointerCapture(e.pointerId)) slide(e) };
+$('bar').onlostpointercapture = () => $('bar').classList.remove('drag');
+$('bar').addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // keeps the page still while sliding
 $('now').onclick = () => { $('t').value = 0; dial(); $('t').focus() };
 $('dial').onclick = e => { if (!data) return; const b = $('dial').getBoundingClientRect(), a = (Math.atan2(e.clientX - b.left - b.width / 2, b.top + b.height / 2 - e.clientY) + 2 * Math.PI) % (2 * Math.PI);
   const gap = s => { const d = Math.abs(ang(s.s + Q / 2) - a); return Math.min(d, 2 * Math.PI - d) }, sl = slots(96); $('t').value = sl.reduce((m, s, i) => gap(s) < gap(sl[m]) ? i : m, 0); dial() };
