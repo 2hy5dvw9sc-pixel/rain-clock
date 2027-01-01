@@ -72,8 +72,8 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 .pic{background:var(--panel);font-size:14px}.pic:has(#pic:empty){display:none}.pic p{padding-top:16px;padding-bottom:2px}.pic a{color:inherit}.pic button{text-decoration:underline;text-underline-offset:4px;padding:0}
 dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
 dt{font-weight:600}dd{margin:0}
-#days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
-.day b{font-weight:600}.day i{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
+.hint{font-size:15px;margin-top:6px}#days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
+.day b{font-weight:600}.day i{display:block;height:12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
 .day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day span:last-child{text-align:right;font-weight:600}.day .w{font-size:15px;white-space:nowrap}
 footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}#upd{padding:0;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:760px){#more .in{grid-template-columns:1fr 1.1fr;gap:48px}}
@@ -82,13 +82,13 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <section id="more" hidden><div class="in">
   <p id="light" class="key"></p>
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
-  <div><h2>The week</h2><div id="days"></div></div>
+  <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div></div>
 </div></section>
 </main>
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 18:55'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 21:25'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -203,10 +203,13 @@ const CL = '<path d="M7 17a4 4 0 0 1 .4-8A6 6 0 0 1 19 10.500a3.300 3.300 0 0 1 
 function icon(c){ const wet = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), L = 'stroke="currentColor" stroke-width="2" stroke-linecap="round"';
   const [n, s] = c <= 1 ? ['Sunny', `<circle cx="13" cy="13" r="5" fill="currentColor"/><path d="M13 2v2M13 22v2M2 13h2M22 13h2M5 5l1.500 1.500M19.500 19.500L21 21M5 21l1.500-1.500M19.500 6.500L21 5" ${L}/>`] : snowy(c) ? ['Snow', CL + `<path d="M9 21v.1M13 23v.1M17 21v.1" ${L}/>`] : c >= 95 ? ['Thunderstorms', CL + `<path d="M14 18l-3 3h4l-3 3" fill="none" ${L}/>`] : wet ? ['Rain', CL + `<path d="M9 20l-1 3M13.500 20l-1 3M18 20l-1 3" ${L}/>`] : [c >= 45 && c <= 48 ? 'Fog' : 'Cloudy', CL];
   return `<svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="${n}">${s}</svg>` }
+// One fixed colour for each temperature, in every week: blue is cold, orange and red are hot
+const HEAT = [[-5, [74, 124, 255]], [3, [104, 190, 255]], [9, [120, 222, 196]], [15, [226, 226, 110]], [21, [255, 190, 74]], [27, [255, 138, 66]], [34, [255, 84, 72]]];
+function heatOf(c){ const i = HEAT.findIndex(h => h[0] >= c), [a, b] = i < 0 ? [HEAT.at(-1), HEAT.at(-1)] : i === 0 ? [HEAT[0], HEAT[0]] : [HEAT[i - 1], HEAT[i]], t = b[0] === a[0] ? 0 : (c - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t))})` }
 function week(){
   const d = data.daily, lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), w = hi - lo || 1;
   $('days').innerHTML = d.time.map((t, i) => { const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], name = dayNo(t) === dayNo(nowS()) ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][local(t).getUTCDay()];
-    return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%"></u></i><span>${deg(b)}</span></div>` }).join('');
+    return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%;background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(k => heatOf(a + (b - a) * k))})"></u></i><span>${deg(b)}</span></div>` }).join('');
 }
 
 function render(){
