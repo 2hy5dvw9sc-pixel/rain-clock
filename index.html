@@ -61,8 +61,8 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
   </div>
 </section>
 <style>
-#more{background:var(--panel);padding:36px 0 48px}#more .in{display:grid;gap:40px}
-.pic{grid-column:1/-1;font-size:14px;margin-bottom:-16px}.pic a{color:inherit}.pic button{text-decoration:underline;text-underline-offset:4px;padding:0}
+#more{background:var(--panel);padding:28px 0 48px}#more .in{display:grid;gap:40px}
+.pic{background:var(--panel);font-size:14px}.pic:has(#pic:empty){display:none}.pic p{padding-top:16px;padding-bottom:2px}.pic a{color:inherit}.pic button{text-decoration:underline;text-underline-offset:4px;padding:0}
 dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
 dt{font-weight:600}dd{margin:0}
 #days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
@@ -71,8 +71,8 @@ dt{font-weight:600}dd{margin:0}
 footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-bottom,0px));font-size:14px}footer a{color:inherit}
 @media(min-width:760px){#more .in{grid-template-columns:1fr 1.1fr;gap:48px}}
 </style>
+<div class="pic"><p class="in"><span id="pic"></span> <button id="another" hidden>Show another landmark</button></p></div>
 <section id="more" hidden><div class="in">
-  <p class="pic"><span id="pic"></span> <button id="another" hidden>Show another landmark</button></p>
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
   <div><h2>The week</h2><div id="days"></div></div>
 </div></section>
@@ -330,9 +330,9 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
 const KEYS = ['el', 'sx', 'cov', 'rain', 'snow', 'fog', 'wind', 'photo', 'cath'], cv = $('sky'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-let gl, U, art, aim = null, cur = null, last = 0, T0 = performance.now();
+let gl, noGL = false, U, art, aim = null, cur = null, last = 0, T0 = performance.now();
 function startGL(){
-  gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return;
+  gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) { noGL = true; return }
   const pr = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, FRAG]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o) }
   gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(pr)); gl = null; cv.hidden = true; return } // falls back to a plain gradient
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -341,8 +341,12 @@ function startGL(){
   U.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, U.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   upload(); size();
 }
-function size(){ if (!gl) return; const w = cv.clientWidth, h = cv.clientHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(620000 / Math.max(1, w * h))); cv.width = Math.max(1, w * s); cv.height = Math.max(1, h * s); gl.viewport(0, 0, cv.width, cv.height); fit(); draw() }
-function draw(){ if (!gl || !cur) return; gl.uniform2f(U.R, cv.width, cv.height); gl.uniform4fv(U.B, box); gl.uniform1f(U.T, 40 + (performance.now() - T0) / 1000 % 3600); for (const k of KEYS) gl.uniform1f(U[k], cur[k]); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+function size(){ if (!gl) return draw(); const w = cv.clientWidth, h = cv.clientHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(620000 / Math.max(1, w * h))); cv.width = Math.max(1, w * s); cv.height = Math.max(1, h * s); gl.viewport(0, 0, cv.width, cv.height); fit(); draw() }
+function still(){ // no 3D graphics: a plain sky with the landmark in front
+  const g = cv.getContext('2d'); if (!g || !aim) return; const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight, [a, b] = { night: ['#0a1020', '#1c2947'], grey: ['#4c5965', '#8c98a3'], day: ['#2c5c96', '#84b3dc'] }[document.body.dataset.sky] || ['#2c4a6e', '#6f8fb0'];
+  const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, w, h); if (!photoCv) return; fit();
+  g.filter = { night: 'brightness(.35)', grey: 'saturate(.6) brightness(.85)' }[document.body.dataset.sky] || 'none'; g.drawImage(photoCv, w / 2 + box[0] * h, h - (box[1] + box[3]) * h, box[2] * h, box[3] * h); g.filter = 'none' }
+function draw(){ if (!gl) return noGL && still(); if (!cur) return; gl.uniform2f(U.R, cv.width, cv.height); gl.uniform4fv(U.B, box); gl.uniform1f(U.T, 40 + (performance.now() - T0) / 1000 % 3600); for (const k of KEYS) gl.uniform1f(U[k], cur[k]); gl.drawArrays(gl.TRIANGLES, 0, 3) }
 function frame(now){
   requestAnimationFrame(frame); if (!gl || !aim || document.hidden || calm.matches) return;
   const moving = KEYS.some(k => Math.abs(aim[k] - cur[k]) > .004), gap = moving || aim.rain || aim.snow ? 32 : 80; // gentle on battery
@@ -354,8 +358,8 @@ function paint(t, now){ // what the sky looks like at time t
   if (data) { const c = now ? data.current.weather_code : codeAt(t), x = slots(96).find(q => q.s + Q > t), wet = x && x.p >= .1, pow = wet ? Math.min(1, .3 + .55 * Math.sqrt(x.p / 2.5)) : 0;
     cov = ((now ? data.current.cloud_cover : hourly('cloud_cover', t)) ?? (c <= 1 ? 10 : c === 2 ? 50 : 100)) / 100; if (!isFinite(cov)) cov = .6; wind = Math.min(40, hourly('wind_gusts_10m', t) * .6) || 8;
     if (snowy(c)) snow = wet || now ? 1 : 0; else rain = pow; if (wet) cov = Math.max(cov, .9); fog = c === 45 || c === 48 ? 1 : 0 }
-  aim = { el: s.el, sx: .15 + s.side * .24, cov, rain, snow, fog, wind, photo: photoCv ? 1 : 0, cath: PREVIEW || isEly ? 1 : 0 }; if (!cur || calm.matches) { cur = { ...aim }; if (!calm.matches) cur.photo = 0; draw() }
   document.body.dataset.sky = s.el < -4 ? 'night' : cov > .7 ? 'grey' : 'day';
+  aim = { el: s.el, sx: .15 + s.side * .24, cov, rain, snow, fog, wind, photo: photoCv ? 1 : 0, cath: PREVIEW || isEly ? 1 : 0 }; if (!cur || calm.matches) { cur = { ...aim }; if (!calm.matches) cur.photo = 0; draw() } else if (!gl) draw();
 }
 // ---- The landmark: a well-known sight near you, with its sky swapped for the live one
 const KINDS = [[/cathedral|minster|castle|palace|abbey/, 3], [/tower|lighthouse|bridge|basilica|temple|mosque|monument|windmill|viaduct|ruins?\b|fort(ress)?\b|pier\b|country house|stately|chapel|arch\b/, 2.2], [/church|museum|landmark|priory|hall\b|historic|college|gatehouse|theatre|opera|statue|skyscraper|stadium|mountain|waterfall|lake|beach|garden/, 1.3]];
