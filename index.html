@@ -26,9 +26,9 @@ button,input{font:inherit;color:inherit}button{min-height:44px;border:0;backgrou
 </head>
 <body>
 <style>
-header{display:flex;justify-content:space-between;gap:12px;padding-top:12px!important}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-top:12px!important}
 #place{padding:0;text-align:left;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:4px}
-#unit{flex:none;min-width:44px}
+#unit{justify-self:end;min-width:44px}#clock{font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #find{padding-top:8px;padding-bottom:12px}#find form{display:flex;gap:8px}
 #q{flex:1;height:48px;border:2px solid;border-radius:12px;background:none;padding:0 14px}
 #find button{border:2px solid;border-radius:12px;padding:0 16px}#hits{display:grid;gap:8px;margin-top:8px}#hits button{text-align:left;padding:8px 14px}
@@ -42,7 +42,7 @@ header{display:flex;justify-content:space-between;gap:12px;padding-top:12px!impo
 .ctl{display:flex;justify-content:space-between;align-items:center}.key{font-size:14px}
 @media(min-width:760px){#hero{grid-template-columns:1fr 1.1fr;gap:48px}#hero .right{grid-column:2;grid-row:1}}
 </style>
-<header class="in"><button id="place" aria-expanded="false" aria-controls="find">Finding you…</button><button id="unit" aria-label="Switch temperature units">°C</button></header>
+<header class="in"><button id="place" aria-expanded="false" aria-controls="find">Finding you…</button><time id="clock" aria-label="Local time"></time><button id="unit" aria-label="Switch temperature units">°C</button></header>
 <div id="find" class="in" hidden>
   <form id="sf"><input id="q" type="search" placeholder="Town or city" aria-label="Town or city" autocomplete="off"><button>Search</button></form>
   <div id="hits"></div><button id="me" style="margin-top:8px">Use my location</button>
@@ -234,8 +234,17 @@ $('sf').onsubmit = async e => { e.preventDefault(); const q = $('q').value.trim(
     $('hits').onclick = v => { const b = v.target.closest('button'); if (b) { const x = r[b.dataset.i]; choose({ lat: x.latitude, lon: x.longitude, name: x.name }) } };
   } catch { $('hits').textContent = 'Search isn’t responding. Try again in a moment.' } };
 if (PREVIEW) demo(demoKind); else if (place && !place.auto) load(); else locate();
-setInterval(() => { if (document.hidden || !data) return; if (!PREVIEW && nowS() - fetched > 600) load(); else render() }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW && place && nowS() - fetched > 600) place.auto ? locate() : load() });
+// Digital clock: the forecast place's own time, or this device's until a forecast arrives
+let shown = '';
+function tick(){
+  const d = new Date(), c = data ? clock(nowS()) : p2(d.getHours()) + ':' + p2(d.getMinutes());
+  if (c === shown) return;
+  shown = c; $('clock').textContent = c;
+  if (document.hidden || !data) return;
+  if (!PREVIEW && nowS() - fetched > 600) load(); else render();
+}
+tick(); setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; tick(); if (!PREVIEW && place && nowS() - fetched > 600) place.auto ? locate() : load() });
 }
 </script>
 </body>
