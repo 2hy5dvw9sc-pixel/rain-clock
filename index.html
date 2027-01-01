@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rain clock">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* One light-on-picture palette; the sky canvas supplies the colour */
@@ -36,6 +37,8 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #find{padding-top:8px;padding-bottom:12px}#find form{display:flex;gap:8px}
 #q{flex:1;height:48px;border:2px solid;border-radius:12px;background:none;padding:0 14px}
 #find button{border:2px solid;border-radius:12px;padding:0 16px}#hits{display:grid;gap:8px;margin-top:8px}#hits button{text-align:left;padding:8px 14px}
+.alerts{background:var(--panel);padding:4px 0 28px}.alerts h2{margin-bottom:8px}.alerts p,.alerts ol{max-width:62ch}.alerts ol{margin:12px 0;padding-left:22px}.alerts button,.alerts .ctl a{display:inline-flex;align-items:center;min-height:44px;border:2px solid;border-radius:12px;padding:0 16px;margin-top:10px;font-weight:600;color:inherit;text-decoration:none}
+.alerts textarea{display:block;width:100%;max-width:62ch;margin-top:12px;border:2px solid;border-radius:12px;padding:8px 12px;background:none;color:inherit;font:13px/1.4 ui-monospace,monospace;resize:none}.alerts .ctl{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:0 10px;margin-bottom:12px}
 #note{padding-top:8px;padding-bottom:8px}#demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 #demo button{border:2px solid;border-radius:99px;padding:0 14px}#demo [aria-pressed=true]{background:var(--ink);color:#12253d;border-color:var(--ink)}
 #hero{display:grid;gap:14px;padding-top:8px;padding-bottom:0;align-content:start;min-height:calc(100svh - 64px)}
@@ -84,11 +87,16 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
   <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div></div>
 </div></section>
+<section id="alerts" class="alerts" hidden><div class="in"><h2>Alerts on this phone</h2><p id="alsay" role="status"></p><button type="button" id="alon" hidden>Turn on alerts</button>
+  <div id="alcode" hidden><ol><li>Tap Copy code.</li><li>Open your GitHub page below and sign in.</li><li>Put <b>ALERTS</b> in the Name box, paste the code in the Secret box, and save.</li></ol>
+  <p><b>Treat this code like a password.</b> Paste it only into that GitHub page, never into a chat or message.</p>
+  <textarea id="altext" readonly rows="2" aria-label="Alerts code"></textarea><div class="ctl"><button type="button" id="alcopy">Copy code</button> <a href="https://github.com/2hy5dvw9sc-pixel/rain-clock/settings/secrets/actions/new" target="_blank" rel="noopener">Open GitHub page</a></div>
+  <p>A “Rain clock alerts are on” message should arrive within about half an hour.</p></div></div></section>
 </main>
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 21:35'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-01 22:20'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -173,6 +181,15 @@ function dial(){
   $('t').setAttribute('aria-valuetext', `${k ? clock(t) : 'Now'}, ${deg(temp)}, ${what}`);
 }
 
+// ---- Frost: car windows and paths get colder than the air on a clear night, so it can form just above zero
+function frost(){
+  const now = nowS(), h0 = Math.floor(now / 3600) * 3600, hrs = [...Array(15)].map((_, i) => Math.max(now, h0 + i * 3600)), cold = hrs.map(t => ({ t, c: hourly('temperature_2m', t), k: hourly('cloud_cover', t), day: lightAt(t) === 'day' }));
+  const likely = x => x.c <= .5 || !x.day && x.c <= 1.5 && x.k < 50, maybe = x => likely(x) || !x.day && x.c <= 3 && x.k < 65;
+  const sure = cold.some(likely), test = sure ? likely : maybe, a = cold.find(test); if (!a) return { level: 0, low: Math.min(...cold.map(x => x.c)) };
+  const b = cold.findLast(test), wet = slots(96).some(x => x.p >= .1 && x.s < b.t) || snowy(data.current.weather_code), icy = sure && wet && cold.some(x => x.c <= .5);
+  return { level: sure ? 2 : 1, from: a.t, now: a.t - now < 1800, to: b.t, icy };
+}
+
 // ---- A banner for weather worth knowing about in the next 12 hours, the most serious first
 function alertOf(){
   const now = nowS(), hrs = [...Array(13)].map((_, i) => now + i * 3600), at = t => t - now < 1800 ? 'now' : 'around ' + when(Math.round(t / 1800) * 1800), sl = slots(48);
@@ -181,6 +198,7 @@ function alertOf(){
   const snow = sl.find(x => x.p >= .1 && snowy(codeAt(x.s))); if (snow) return ['bad', snow.s <= now ? 'Snow falling now' : `Snow expected ${at(snow.s)}`];
   const heavy = sl.find(x => x.p >= 1.5); if (heavy) return ['bad', heavy.s <= now ? 'Heavy rain now' : `Heavy rain ${at(heavy.s)}`];
   if (gust >= 42) return ['warn', `Strong wind ${at(gustT)}, gusts ${gust} mph`];
+  const ice = frost(); if (ice.level === 2 && ice.from - now < 43200) return ['warn', `${ice.icy ? 'Frost and icy paths likely' : 'Frost likely'} ${ice.now ? 'now' : 'from ' + when(ice.from)}`];
   const soon = sl.find(x => x.p >= .1); if (soon && soon.s > now && soon.s - now < 3600) return ['warn', `Rain on the way in ${span(soon.s - now)}`];
   return null;
 }
@@ -194,6 +212,18 @@ function wear(){
   return clothes + ' ' + (thunder ? 'Thunder is possible, so stay indoors if you hear it.' : !a ? 'No umbrella needed.' : snow ? 'Wear waterproof boots.' : gust > 35 ? 'Too gusty for an umbrella, so wear a hood.' : a.s <= now + 3600 ? 'Take an umbrella.' : `Take an umbrella if you’ll be out after ${when(a.s)}.`);
 }
 
+// ---- The best hour for a walk: in the next daylight, driest first, then the most comfortable and least windy
+function walk(){
+  const now = nowS(), d = data.daily, sl = slots(96), last = sl.length ? sl.at(-1).s + Q : now, day = d.time.map((_, i) => [Math.max(now, d.sunrise[i]), Math.min(d.sunset[i], last)]).find(x => x[1] - x[0] >= 3600); if (!day) return null;
+  let best = null;
+  for (let t = Math.ceil(day[0] / Q) * Q; t + 3600 <= day[1]; t += Q) {
+    const wet = sl.filter(x => x.s >= t && x.s < t + 3600).reduce((a, x) => a + (x.p >= .1 ? x.p : 0), 0), feel = hourly('apparent_temperature', t + 1800), gust = hourly('wind_gusts_10m', t + 1800), storm = codeAt(t) >= 95 || codeAt(t + 3600) >= 95;
+    const score = wet * 50 + (storm ? 500 : 0) + Math.abs(feel - 17) + Math.max(0, gust - 20) * .25; if (!best || score < best.score - .01) best = { t, wet, feel, gust, storm, score } }
+  if (!best) return null; const b = best, day2 = dayNo(b.t) > dayNo(now) ? ' tomorrow' : '', range = `${clock(b.t)} to ${clock(b.t + 3600)}${day2}`;
+  if (b.storm) return 'Better to skip it. Thunder is possible all day.';
+  return (b.wet ? `${range} is the least wet, feeling like ${deg(b.feel)}.` : `${range}. Dry, and it will feel like ${deg(b.feel)}.`) + (b.gust >= 35 ? ' It will be windy.' : '');
+}
+
 // ---- Practical answers
 function tips(){
   const now = nowS(), sl = slots(48), r = spells(sl), end = sl.at(-1).s + Q, hrs = [...Array(12)].map((_, i) => now + i * 3600);
@@ -202,7 +232,9 @@ function tips(){
   const d = data.daily, lit = d.time.map((_, i) => [d.sunrise[i], d.sunset[i]]), light = gaps.flatMap(g => lit.map(l => [Math.max(g[0], l[0]), Math.min(g[1], l[1])])).filter(g => g[1] - g[0] >= 3 * 3600)[0];
   const gust = Math.max(...hrs.map(t => hourly('wind_gusts_10m', t))), uvT = hrs.reduce((a, b) => hourly('uv_index', b) > hourly('uv_index', a) ? b : a), uv = hourly('uv_index', uvT);
   const sun = lit.flat().find(t => t > now), isSet = lit.some(l => l[1] === sun);
-  const out = [
+  const stroll = walk(), ice = frost(), until = ice.level && ice.to - now > 1800 && ice.to > ice.from ? ` until about ${when(ice.to)}` : '', out = [
+    ...(stroll ? [['Best walk', stroll]] : []),
+    ...(ice.level ? [['Frost', `${ice.level === 2 ? 'Likely' : 'Possible'} ${ice.now ? 'now' : 'from ' + when(ice.from)}${until}.${ice.level === 2 ? ' Allow 5 minutes to clear the car.' : ''}${ice.icy ? ' Paths may be icy.' : ''}`]] : ice.low < 6 ? [['Frost', 'Not expected.']] : []),
     ['Going out', !best || best[1] - best[0] < 1800 ? 'No decent dry gap in the next 12 hours.' : best[0] <= now && best[1] >= end ? 'Any time. The next 12 hours look dry.' : best[1] >= end ? `Wait until ${when(best[0])}, then it stays dry for a while.` : `Best dry gap is ${best[0] <= now ? 'now' : when(best[0])} until ${when(best[1])}.`],
     ['Wind', gust < 20 ? 'Nothing much.' : `Gusts up to ${Math.round(gust)} mph.`],
     ['Washing line', light ? `${light[0] <= now ? 'Out now' : 'Out from ' + when(light[0])}, in by ${when(light[1])}.` : 'Dry it indoors. No long dry spell left in daylight.'],
@@ -458,8 +490,8 @@ function paint(t, now){ // what the sky looks like at time t
   aim = { el: s.el, sx: .31 + s.side * .13, cov, rain, snow, fog, wind, photo: photoCv ? 1 : 0, cath: PREVIEW || isEly ? 1 : 0, mo: moonAt(t) * ((place?.lat ?? 51) < 0 && !PREVIEW ? -1 : 1), storm, heat }; if (!cur || calm.matches) { cur = { ...aim }; if (!calm.matches) cur.photo = 0; draw() } else if (!gl) draw();
 }
 // ---- The landmark: a well-known sight near you, with its sky swapped for the live one
-const KINDS = [[/cathedral|minster|castle|palace|abbey/, 3], [/tower|lighthouse|bridge|basilica|temple|mosque|monument|windmill|viaduct|ruins?\b|fort(ress)?\b|pier\b|country house|stately|chapel|arch\b/, 2.2], [/church|museum|landmark|priory|hall\b|historic|college|gatehouse|theatre|opera|statue|skyscraper|stadium|mountain|waterfall|lake|beach|garden/, 1.3]];
-const NOT = /street|road\b|station|railway|district|suburb|village|parish|town\b|city\b|school|company|constituency|department|faculty|cemetery|burial|hospital|battle|diocese|football|election|people|hotel|airport|river\b|football|canal/;
+const KINDS = [[/cathedral|minster|castle|palace|abbey/, 3], [/statue|skyscraper|tower|lighthouse|basilica|temple|mosque|monument|windmill|viaduct|ruins?\b|fort(ress)?\b|pier\b|country house|stately|chapel|arch\b/, 2.2], [/church|museum|landmark|bridge|priory|hall\b|historic|college|gatehouse|theatre|opera|statue|skyscraper|stadium|mountain|waterfall|lake|beach|garden/, 1.3]];
+const NOT = /street|road\b|station|railway|district|suburb|village|parish|town\b|city\b|school|company|constituency|department|faculty|cemetery|burial|hospital|battle|diocese|football|election|people|hotel|airport|river\b|football|canal|arena|logo/;
 const ELY = { lat: 52.3986, lon: .2638 };
 let sights = [], sightNo = 0, sightAt = null, sightJob = 0, photoCv = null, box = [0, 0, 1, 1], shape = null, isEly = false;
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
@@ -468,17 +500,17 @@ async function findSights(){
   const id = ++sightJob, here = sightAt = { lat: place.lat, lon: place.lon }; sights = []; sightNo = 0; clearPhoto(); isEly = km(here, ELY) < 10; credit(); dialIf();
   if (isEly) return;
   try {
-    for (const r of [8, 25]) {
-      const q = `nearcoord:${r}km,${here.lat},${here.lon} (cathedral OR castle OR abbey OR palace OR tower OR bridge OR lighthouse OR church OR museum OR monument OR landmark)`;
+    const NAMES = 'intitle:/(Tower|Castle|Cathedral|Palace|Abbey|Minster|Lighthouse|Statue|Monument|Church|Museum|Basilica|Building|Bridge|Pier|Windmill)/', WORDS = '(cathedral OR castle OR abbey OR palace OR tower OR bridge OR lighthouse OR church OR museum OR monument OR landmark)';
+    for (const [r, what] of [[8, NAMES], [8, WORDS], [25, NAMES]]) {
+      const q = `nearcoord:${r}km,${here.lat},${here.lon} ${what}`;
       const j = await get('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=0&gsrlimit=50&gsrsort=incoming_links_desc&gsrsearch=' + encodeURIComponent(q) + '&prop=pageimages|description|coordinates&colimit=50&piprop=thumbnail|name&pithumbsize=1280&pilimit=50&pilicense=free');
       if (id !== sightJob) return;
-      sights = (j.query?.pages || []).map(p => { const text = (p.title + ' ' + (p.description || '')).toLowerCase(), d = (p.description || '').toLowerCase(), c = p.coordinates?.[0], k = KINDS.find(k => k[0].test(text));
+      const old = [sights, sightNo], was = photoCv; sights = (j.query?.pages || []).map(p => { const text = (p.title + ' ' + (p.description || '')).toLowerCase(), d = (p.description || '').toLowerCase().split(/ (?:in|on|at|near|by|between) |,/)[0], c = p.coordinates?.[0], k = KINDS.find(k => k[0].test(text));
         if (!p.thumbnail || !/\.jpe?g$/i.test(p.pageimage) || !c || !k || NOT.test(d) || p.thumbnail.width < 600 || /coat_of_arms|map|plan_|interior|inside/i.test(p.pageimage)) return null;
-        const ar = p.thumbnail.width / p.thumbnail.height; if (ar < .55 || ar > 2.6) return null;
-        return { title: p.title, file: p.pageimage, src: p.thumbnail.source, score: k[1] * (ar < .9 ? .75 : 1) / (1 + p.index * .07) / (1 + km(here, { lat: c.lat, lon: c.lon }) / 12) } }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 8);
-      if (sights.length) break;
+        const ar = p.thumbnail.width / p.thumbnail.height; if (ar < .55 || ar > 3.3) return null;
+        return { title: p.title, file: p.pageimage, src: p.thumbnail.source, score: k[1] * (ar < .9 ? .3 : 1) / (1 + p.index * .07) / (1 + km(here, { lat: c.lat, lon: c.lon }) / 12) } }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 8);
+      await showSight(0, id); if (id !== sightJob || photoCv && shape.clean) return; if (was && photoCv === was) [sights, sightNo] = old; // a clean one: done. Otherwise look further, keeping what shows meanwhile
     }
-    await showSight(0, id);
   } catch { if (id === sightJob) sightAt = null } // the river scene stays; tries again at the next refresh
 }
 async function showSight(from, id){
@@ -490,17 +522,21 @@ async function showSight(from, id){
 const picture = src => new Promise((y, n) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => y(i); i.onerror = n; i.src = src });
 function cutSky(img){
   const W = Math.min(1100, img.naturalWidth), H = Math.round(W * img.naturalHeight / img.naturalWidth), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-  const w = 560, h = Math.round(w * H / W), s = document.createElement('canvas'); s.width = w; s.height = h; const sg = s.getContext('2d', { willReadFrequently: true }); sg.drawImage(img, 0, 0, w, h); const im = sg.getImageData(0, 0, w, h), d = im.data;
+  const w = Math.min(820, W), h = Math.round(w * H / W), s = document.createElement('canvas'); s.width = w; s.height = h; const sg = s.getContext('2d', { willReadFrequently: true }); sg.drawImage(img, 0, 0, w, h); const im = sg.getImageData(0, 0, w, h), d = im.data;
   // flood down from the top edge through smooth, pale or blue pixels
   const sky = new Uint8Array(w * h), st = [], okay = i => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; return b > 75 && b >= r - 10 && b >= g - 14 && r + g + b > 210 };
   for (let x = 0; x < w; x++) if (okay(x)) { sky[x] = 1; st.push(x) } const edge = st.length / w;
   while (st.length) { const i = st.pop(), x = i % w; for (const j of [i - w, i + w, x ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) if (j >= 0 && j < w * h && !sky[j] && okay(j) && Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]) < 34) { sky[j] = 1; st.push(j) } }
+  // patches of sky trapped behind cables, arches or under a bridge: same colour as the open sky beside them, and not touching the foreground
+  const row = [], seen = new Uint8Array(w * h); for (let y = 0; y < h; y++) { let n = 0, c = [0, 0, 0]; for (let x = 0; x < w; x++) { const i = y * w + x; if (sky[i]) { n++; for (let k = 0; k < 3; k++) c[k] += d[i * 4 + k] } } row.push(n > w * .04 ? c.map(v => v / n) : row[y - 1] && y < h * .9 ? row[y - 1] : null) }
+  const like = i => { const m = row[i / w | 0]; return m && !sky[i] && okay(i) && Math.abs(d[i * 4] - m[0]) + Math.abs(d[i * 4 + 1] - m[1]) + Math.abs(d[i * 4 + 2] - m[2]) < 88 };
+  for (let s0 = 0; s0 < w * h; s0++) { if (seen[s0] || !like(s0)) continue; const part = [s0]; seen[s0] = 1; let low = 0; for (let q = 0; q < part.length; q++) { const i = part[q], x = i % w; low = Math.max(low, i / w | 0); for (const j of [i - w, i + w, x ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) if (j >= 0 && j < w * h && !seen[j] && like(j)) { seen[j] = 1; part.push(j) } } if (low < h * .88) for (const i of part) sky[i] = 1 }
   // whatever isn't joined to the ground (clouds, birds) is sky too
   const land = new Uint8Array(w * h); for (let x = 0; x < w; x++) { const i = (h - 1) * w + x; if (!sky[i]) { land[i] = 1; st.push(i) } }
   while (st.length) { const i = st.pop(), x = i % w; for (const j of [i - w, i + w, x ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) if (j >= 0 && j < w * h && !land[j] && !sky[j]) { land[j] = 1; st.push(j) } }
   let n = 0; const tops = []; for (let x = 0; x < w; x++) { let y = 0; while (y < h && !land[y * w + x]) y++; tops.push(1 - y / h) } for (const v of land) n += v;
-  const part = n / (w * h), clean = edge > .55 && part > .2 && part < .9, sorted = [...tops].sort((a, b) => b - a);
-  for (let i = 0; i < w * h; i++) { const y = i / w | 0; d[i * 4 + 3] = clean ? land[i] * 255 : 255 * Math.min(1, y / h / .4) ** 1.5; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0 } sg.putImageData(im, 0, 0);
+  const part = n / (w * h), cropped = tops.filter(t => t > .985).length / w > .03, clean = edge > .55 && part > .2 && part < .9 && !cropped, sorted = [...tops].sort((a, b) => b - a);
+  for (let i = 0; i < w * h; i++) { const y = i / w | 0; d[i * 4 + 3] = clean ? land[i] * 255 : (cropped && edge > .2 ? land[i] : 1) * 255 * Math.min(1, y / h / .4) ** 1.5; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0 } sg.putImageData(im, 0, 0);
   g.globalCompositeOperation = 'destination-in'; g.imageSmoothingQuality = 'high'; g.filter = 'blur(.8px)'; g.drawImage(s, 0, 0, W, H); g.filter = 'none';
   const top = clean ? sorted[w * .01 | 0] : .8, tall = tops.map((t, x) => [t, x]).filter(t => t[0] > top * .82), mid = clean && tall.length ? tall.reduce((a, t) => a + t[1], 0) / tall.length / w : .5;
   return { c, clean, top, mid, ar: W / H };
@@ -522,6 +558,27 @@ async function credit(){
     if (s !== sights[sightNo] || !photoCv) return; const by = new DOMParser().parseFromString(m.Artist?.value || '', 'text/html').body.textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
     el.textContent = ''; el.append(s.title + '. ', link('Photo', page), by ? ` by ${by}, ` : ', ', link(m.LicenseShortName?.value || 'licence', m.LicenseUrl?.value || page), ', with the sky and light changed.') } catch {}
 }
+
+// ---- Alerts while the app is closed. GitHub sends them (see alerts/); this makes the code that lets it reach this phone
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), b64u = b => b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function alertsScreen(){
+  if (PREVIEW) return; $('alerts').hidden = false; const home = navigator.standalone || matchMedia('(display-mode:standalone)').matches, can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  $('alon').hidden = !(home && can); $('alsay').textContent = !home ? 'To get rain, storm, wind and frost messages with the app closed, add Rain clock to your Home Screen, open it from there, and come back to this spot.' : !can ? 'This Home Screen icon can’t receive messages yet. Delete it, open Rain clock in Safari, add it to the Home Screen again, and open it from there.' : 'For the owner of this app. Get a message when rain, storms, strong wind or frost are on the way, even with the app closed. Quiet from 22:00 to 07:00.';
+  if (home && can && Notification.permission === 'granted') navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).then(s => { if (s && $('alcode').hidden) { $('alsay').textContent = 'This phone is ready to receive alerts. To change the place or start again, make a new code.'; $('alon').textContent = 'Make a new code' } }).catch(() => {});
+}
+$('alon').onclick = async () => {
+  const say = t => $('alsay').textContent = t; if (!place) return say('Choose a place first.'); $('alon').disabled = true;
+  try {
+    const ask = await Notification.requestPermission(); if (ask !== 'granted') return say('Messages are blocked. Allow them for Rain clock in the iPhone’s Settings, under Notifications, then try again.');
+    say('Setting up…'); await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), pub = await crypto.subtle.exportKey('raw', pair.publicKey), key = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
+    await (await reg.pushManager.getSubscription())?.unsubscribe(); const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(pub) });
+    $('altext').value = btoa(JSON.stringify({ v: 1, sub: sub.toJSON(), pub: b64u(pub), key, lat: place.lat, lon: place.lon, tz: Intl.DateTimeFormat().resolvedOptions().timeZone })); $('alcode').hidden = false; $('alcopy').textContent = 'Copy code';
+    say(`Nearly done. These alerts will be for ${place.name}. One step is left, on GitHub:`); $('alon').textContent = 'Make a new code';
+  } catch { say('That didn’t work. Check your connection and try again.') } finally { $('alon').disabled = false }
+};
+$('alcopy').onclick = async () => { try { await navigator.clipboard.writeText($('altext').value) } catch { $('altext').select(); document.execCommand('copy') } $('alcopy').textContent = 'Copied' };
+alertsScreen();
 
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null }); cv.addEventListener('webglcontextrestored', startGL);
 const skySize = new ResizeObserver(size);
