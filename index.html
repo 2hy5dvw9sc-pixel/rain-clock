@@ -96,7 +96,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-01 22:30'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 16:25'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -154,7 +154,10 @@ const ang = t => { const d = local(t); return (d.getUTCHours() + d.getUTCMinutes
 function dial(){
   const sl = slots(96), k = Math.min(+$('t').value, sl.length - 1), x = sl[k], now = nowS(), t = k ? x.s : now;
   let g = '<circle cx="180" cy="180" r="176" fill="var(--face)"/>';
-  const li = stages();
+  const li = stages(), nA = ang(now), [tx, ty] = P(168, nA);
+  // from midnight round to the red line is tomorrow: shade it, and name it once there is room
+  if (nA > .12) g += `<path d="M180 180V12A168 168 0 ${nA > Math.PI ? 1 : 0} 1 ${tx} ${ty}Z" fill="#020817" fill-opacity=".5"/><line x1="180" y1="58" x2="180" y2="92" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
+  if (nA > .85) { const [a1, b1] = P(140, .02), [a2, b2] = P(140, .78); g += `<path id="tm" d="M${a1} ${b1}A140 140 0 0 1 ${a2} ${b2}" fill="none"/><text font-size="15.500" font-weight="700" fill-opacity=".92"><textPath href="#tm" startOffset="52%">tomorrow</textPath></text>` }
   for (const q of li) { const a1 = ang(q.s), sweep = Math.min(Math.PI * 2 - .001, (q.e - q.s) / 86400 * Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
   for (const q of li.slice(1)) if (q.k === 'day' || li[li.indexOf(q) - 1].k === 'day') { const [x1, y1] = P(164, ang(q.s)), [x2, y2] = P(180, ang(q.s)); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3"/>` }
   for (const q of li) { const wrap = li.length > 1 && li[0].k === li.at(-1).k; if (wrap && q === li[0]) continue; const from = q.s, to = wrap && q === li.at(-1) ? li[0].e + 86400 : q.e, len = to - from, [x1, y1] = P(173, ang(from + len / 2)), at = `translate(${x1} ${y1})`; if (len < 4500) continue;
