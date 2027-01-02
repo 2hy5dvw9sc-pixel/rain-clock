@@ -42,7 +42,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #note{padding-top:8px;padding-bottom:8px}#demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 #demo button{border:2px solid;border-radius:99px;padding:0 14px}#demo [aria-pressed=true]{background:var(--ink);color:#12253d;border-color:var(--ink)}
 #hero{display:grid;gap:14px;padding-top:8px;padding-bottom:0;align-content:start;min-height:calc(100svh - 64px)}
-.bad,.warn{display:inline-block}#alert{display:inline-flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 13px 7px 10px;border-radius:12px;background:#ffd45e;color:#231a00;font-size:16px;font-weight:700;line-height:1.25;text-shadow:none}#alert.bad{background:#ff8a6b;color:#2b0800}#alert svg{flex:none}#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
+.bad,.warn{display:inline-block}#alert{display:inline-flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 13px 7px 10px;border-radius:12px;background:#ffd45e;color:#231a00;font-size:16px;font-weight:700;line-height:1.25;text-shadow:none}#alert.bad{background:#ff8a6b;color:#2b0800}#alert svg{flex:none}#clocks{display:flex;align-items:center;gap:11px;margin:12px 0 2px;padding:9px 14px 9px 11px;border-radius:12px;background:#fff;color:#12253d;font-size:16px;line-height:1.3;text-shadow:none;max-width:440px}#clocks svg{flex:none}#clocks b{display:block;font-size:18px}#sub{font-size:18px;margin-top:8px}#wear{font-size:17px;font-weight:600;margin-top:4px;line-height:1.35}#wear:empty,#sub:empty{display:none}
 #dial{display:block;width:min(100%,430px,max(296px,36svh));margin:auto;touch-action:pan-y;cursor:pointer}
 #dial text{fill:var(--fi);text-anchor:middle;font-family:inherit}
 /* the whole bar takes the touch; the input inside keeps keyboard and VoiceOver control */
@@ -64,7 +64,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 <div id="note" class="in" role="status" hidden><p id="msg"></p><div id="demo"></div></div>
 <main>
 <section id="hero" class="in">
-  <div><p id="alert" role="status" hidden></p><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p></div>
+  <div><p id="alert" role="status" hidden></p><h1 id="head">Checking the sky</h1><p id="sub">Getting your location and the next 24 hours.</p><p id="wear"></p><p id="clocks" role="status" hidden></p></div>
   <div class="right"><svg id="dial" viewBox="0 0 360 360" role="img" aria-label="24-hour clock face showing rain and daylight over the next 24 hours, with midnight at the top"></svg>
     <div id="ctl" hidden><div id="bar"><input id="t" type="range" min="0" max="95" value="0" aria-label="Check a time in the next 24 hours"></div>
     <div class="ctl"><button id="now" hidden>Now</button></div></div>
@@ -97,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 17:45'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 18:10'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -106,10 +106,21 @@ let data = null, place = store.get('place'), unit = store.get('unit') || 'C', jo
 const nowS = () => Date.now() / 1000;
 
 // ---- Time and units, always in the forecast location's own time zone
-const local = t => new Date((t + data.utc_offset_seconds) * 1000);
+// The place's time difference, including the nights the clocks change: [from, offset] for the last few days and the year ahead
+let shiftKey = '', shiftList = [];
+function shifts(){
+  const tz = data.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, d0 = Math.floor(nowS() / 86400) * 86400, key = tz + d0; if (key === shiftKey) return shiftList; shiftKey = key; shiftList = [[-Infinity, data.utc_offset_seconds]];
+  try { const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }), off = t => { const v = {}; for (const p of f.formatToParts(t * 1000)) v[p.type] = +p.value; return Date.UTC(v.year, v.month - 1, v.day, v.hour, v.minute) / 1000 - t };
+    let t = d0 - 5 * 86400, o = off(t); const out = [[-Infinity, o]];
+    for (let i = 0; i < 370; i++, t += 86400) { const n = off(t + 86400); if (n === o) continue; let a = t, b = t + 86400; while (b - a > 60) { const m = Math.floor((a + b) / 120) * 60; if (off(m) === o) a = m; else b = m } out.push([b, n]); o = n }
+    shiftList = out } catch {}
+  return shiftList;
+}
+const offAt = t => { const l = shifts(); let o = l[0][1]; for (const x of l) if (t >= x[0]) o = x[1]; return o };
+const local = t => new Date((t + offAt(t)) * 1000);
 const p2 = n => String(n).padStart(2, '0');
 const clock = t => p2(local(t).getUTCHours()) + ':' + p2(local(t).getUTCMinutes());
-const dayNo = t => Math.floor((t + data.utc_offset_seconds) / 86400);
+const dayNo = t => Math.floor((t + offAt(t)) / 86400);
 const when = t => clock(t) + (dayNo(t) > dayNo(nowS()) ? ' tomorrow' : '');
 const deg = c => Math.round(unit === 'F' ? c * 9 / 5 + 32 : c) + '°';
 const span = s => { const m = Math.max(5, Math.round(s / 300) * 5), h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : m + ' min' };
@@ -159,7 +170,7 @@ function dial(){
   // from midnight round to the red line is tomorrow: shade it, and name it once there is room
   if (nA > .12) g += `<path d="M180 180V12A168 168 0 ${nA > Math.PI ? 1 : 0} 1 ${tx} ${ty}Z" fill="#020817" fill-opacity=".5"/><line x1="180" y1="58" x2="180" y2="92" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
   if (nA > .85) { const [a1, b1] = P(140, .02), [a2, b2] = P(140, .78); g += `<path id="tm" d="M${a1} ${b1}A140 140 0 0 1 ${a2} ${b2}" fill="none"/><text font-size="15.500" font-weight="700" fill-opacity=".92"><textPath href="#tm" startOffset="52%">tomorrow</textPath></text>` }
-  for (const q of li) { const a1 = ang(q.s), sweep = Math.min(Math.PI * 2 - .001, (q.e - q.s) / 86400 * Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
+  for (const q of li) { const a1 = ang(q.s), sweep = q.e - q.s > 86000 ? Math.PI * 2 - .001 : (ang(q.e) - a1 + Math.PI * 2) % (Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
   for (const q of li.slice(1)) if (q.k === 'day' || li[li.indexOf(q) - 1].k === 'day') { const [x1, y1] = P(164, ang(q.s)), [x2, y2] = P(180, ang(q.s)); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3"/>` }
   for (const q of li) { const wrap = li.length > 1 && li[0].k === li.at(-1).k; if (wrap && q === li[0]) continue; const from = q.s, to = wrap && q === li.at(-1) ? li[0].e + 86400 : q.e, len = to - from, [x1, y1] = P(173, ang(from + len / 2)), at = `translate(${x1} ${y1})`; if (len < 4500) continue;
     if (q.k === 'day') g += `<g transform="${at}"><circle r="10" fill="#ffd45e"/><circle r="4" fill="#7a4b00"/><path d="M0-8.500V-6M0 8.500V6M-8.500 0H-6M8.500 0H6M-6-6L-4.300-4.300M6 6L4.300 4.300M-6 6L-4.300 4.300M6-6L4.300-4.300" stroke="#7a4b00" stroke-width="1.700" stroke-linecap="round"/></g>`;
@@ -175,8 +186,7 @@ function dial(){
   if (k) { const [a, b] = P(165, nA), [c, d] = P(179, nA); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="4" stroke-linecap="round"/>` }
   g += `<path transform="rotate(${ang(t) * 180 / Math.PI} 180 180)" d="M180 2L184.500 30L183.500 94A7 7 0 1 1 176.500 94L175.500 30Z" fill="var(--now)"/>` + nums;
   // the temperature the next time each of these hours comes round
-  const start = Math.floor((now + data.utc_offset_seconds) / 86400) * 86400 - data.utc_offset_seconds;
-  for (let h = 0; h < 24; h += 3) { let at = start + h * 3600; if (at < now - 900) at += 86400; const c = hourly('temperature_2m', at), [a, b] = P(h % 12 ? 110 : 114, ang(at));
+  for (let h = 0; h < 24; h += 3) { let at = dayNo(now) * 86400 + h * 3600; if (at - offAt(now) < now - 900) at += 86400; at -= offAt(at - offAt(now)); const c = hourly('temperature_2m', at), [a, b] = P(h % 12 ? 110 : 114, ang(at));
     g += `<text x="${a}" y="${+b + 7}" font-size="20" font-weight="700" style="fill:${c < 3 ? '#b9dcff' : c < 15 ? '#ffe3b0' : c < 24 ? '#ffc766' : '#ff9d73'};stroke:#0c1a30;stroke-width:8;paint-order:stroke;stroke-linejoin:round">${deg(c).replace('-', '−')}</text>` }
   paint(t, !k);
   const temp = k ? hourly('temperature_2m', t) : data.current.temperature_2m, feel = k ? hourly('apparent_temperature', t) : data.current.apparent_temperature;
@@ -257,7 +267,7 @@ const HEAT = [[-5, [74, 124, 255]], [3, [104, 190, 255]], [9, [120, 222, 196]], 
 function heatOf(c){ const i = HEAT.findIndex(h => h[0] >= c), [a, b] = i < 0 ? [HEAT.at(-1), HEAT.at(-1)] : i === 0 ? [HEAT[0], HEAT[0]] : [HEAT[i - 1], HEAT[i]], t = b[0] === a[0] ? 0 : (c - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t))})` }
 function week(){
   const d = data.daily, lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), w = hi - lo || 1;
-  let noted = false; $('days').innerHTML = d.time.map((t, i) => { const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], name = dayNo(t) === dayNo(nowS()) ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][local(t).getUTCDay()];
+  let noted = false; $('days').innerHTML = d.time.map((t, i) => { const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], name = dayNo(t + 43200) === dayNo(nowS()) ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][local(t + 43200).getUTCDay()];
     const v = name !== 'Today' && snowVotes?.at === place && snowVotes.days[t], snow = v && v[1] > 2 && v[0] > 1 ? `<span class="sn">${v[0] / v[1] > .6 ? 'Snow likely' : 'Snow possible'}, in ${v[0]} of ${v[1]} forecasts</span>` : ''; if (snow) noted = true;
     return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%;background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(k => heatOf(a + (b - a) * k))})"></u></i><span>${deg(b)}</span>${snow}</div>` }).join(''); $('snhint').hidden = !noted;
 }
@@ -282,10 +292,10 @@ function keyDays(y, { cc, nation }){
     const E = easter(y), is = (...n) => n.includes(nation), x = utc(y, 12, 25).getUTCDay(), ny = utc(y, 1, 1).getUTCDay(), advent = plus(utc(y, 12, 24), -utc(y, 12, 24).getUTCDay() - 21), stand = d => add(d, 'Bank holiday', 'In place of one that fell at the weekend.');
     add(utc(y, 1, 1), 'New Year’s Day', 'Bank holiday.'); if (ny === 6) stand(utc(y, 1, 3)); if (ny === 0) stand(utc(y, 1, 2));
     add(utc(y, 1, 5), 'Twelfth Night', 'The traditional time to take the decorations down.'); add(utc(y, 2, 14), 'Valentine’s Day'); add(plus(E, -47), 'Pancake Day', 'Shrove Tuesday, the day before Lent.');
-    add(plus(E, -21), 'Mother’s Day', 'Mothering Sunday.'); add(last(3, 0), 'Clocks go forward', 'An hour less sleep, and lighter evenings.'); add(utc(y, 4, 1), 'April Fools’ Day', 'Jokes stop at noon.');
+    add(plus(E, -21), 'Mother’s Day', 'Mothering Sunday.'); add(utc(y, 4, 1), 'April Fools’ Day', 'Jokes stop at noon.');
     add(plus(E, -2), 'Good Friday', 'Bank holiday.'); add(E, 'Easter Sunday'); if (!is('Scotland')) add(plus(E, 1), 'Easter Monday', 'Bank holiday.');
     add(nth(5, 1, 1), 'Early May bank holiday'); add(last(5, 1), 'Spring bank holiday'); add(nth(6, 3, 0), 'Father’s Day'); add(utc(y, 7, 15), 'St Swithin’s Day', 'Folklore says rain today means 40 more days of it. It rarely does.');
-    add(is('Scotland') ? nth(8, 1, 1) : last(8, 1), 'Summer bank holiday'); add(utc(y, 10, 31), 'Halloween'); add(last(10, 0), 'Clocks go back', 'An extra hour in bed, and darker evenings.'); add(utc(y, 11, 5), 'Bonfire Night', 'Check for hedgehogs before lighting a fire.');
+    add(is('Scotland') ? nth(8, 1, 1) : last(8, 1), 'Summer bank holiday'); add(utc(y, 10, 31), 'Halloween'); add(utc(y, 11, 5), 'Bonfire Night', 'Check for hedgehogs before lighting a fire.');
     add(utc(y, 11, 11), 'Armistice Day', 'Two minutes’ silence at 11:00.'); add(nth(11, 2, 0), 'Remembrance Sunday'); add(advent, 'Advent Sunday', 'The countdown to Christmas begins.');
     add(utc(y, 12, 24), 'Christmas Eve'); add(utc(y, 12, 25), 'Christmas Day', 'Bank holiday.'); add(utc(y, 12, 26), 'Boxing Day', x === 5 || x === 6 ? '' : 'Bank holiday.'); if (x === 5) stand(utc(y, 12, 28)); if (x === 6) { stand(utc(y, 12, 27)); stand(utc(y, 12, 28)) } if (x === 0) stand(utc(y, 12, 27)); add(utc(y, 12, 31), 'New Year’s Eve');
     if (is('England')) { add(plus(utc(y, 1, 7), (8 - utc(y, 1, 7).getUTCDay()) % 7), 'Plough Monday', 'The old start of the farming year, still marked in the Fens.'); add(utc(y, 4, 23), 'St George’s Day', 'England’s patron saint.'); add(plus(advent, -7), 'Stir-up Sunday', 'The traditional day to make the Christmas pudding.') }
@@ -312,6 +322,7 @@ async function lookUpDays(){ // one-off and overseas public holidays; the built-
 }
 function dates(){ // everything from today on, soonest first
   const r = region(), t = iso(local(nowS())), y = +t.slice(0, 4), own = [...keyDays(y, r), ...keyDays(y + 1, r)], more = (official[r.cc + r.nation] || []).filter(e => !own.some(o => o.d === e.d && (r.cc !== 'GB' || /bank holiday/i.test(o.name + o.note))));
+  const c = clockChange(); if (c) own.push({ d: c.date, clocks: 1, name: `Clocks go ${c.fwd ? 'forward' : 'back'}`, note: `${c.from} becomes ${c.to}. ${c.fwd ? 'An hour less sleep, and lighter evenings' : 'An extra hour in bed, and darker evenings'}.` });
   return { t, list: [...own, ...more].filter((e, i, a) => e.d >= t && a.findIndex(o => o.d === e.d && o.name === e.name) === i).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) };
 }
 
@@ -347,10 +358,20 @@ function skyNote(){ // today's weather doing something special, the rarest first
   if (dark && lit < .3) return ['Stars', `Clear and dark this evening, with little moonlight. A good night to look up.`];
   const len = i => D.sunset[i] - D.sunrise[i], diff = Math.round((len(6) - len(0)) / 60); return diff ? ['Daylight', `In six days’ time there will be ${Math.abs(diff)} minute${Math.abs(diff) === 1 ? '' : 's'} ${diff > 0 ? 'more' : 'less'} daylight than today.`] : null;
 }
+function clockChange(){ // the next change, or one that has just happened today; works anywhere the clocks change
+  const l = shifts(), now = nowS(); for (let i = 1; i < l.length; i++) { const t = l[i][0], days = dayNo(t) - dayNo(now); if (days < 0) continue; const gain = l[i][1] - l[i - 1][1], hm = o => { const d = new Date((t + o) * 1000); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) };
+    return { t, days, past: t <= now, fwd: gain > 0, from: hm(l[i - 1][1]), to: hm(l[i][1]), date: iso(local(t)), hour: Math.abs(gain) === 3600 } } return null }
+function clockNotice(){
+  const c = clockChange(), el = $('clocks'); el.hidden = !c || c.days > 2; if (el.hidden) return; const way = c.fwd ? 'forward' : 'back', evening = local(nowS()).getUTCHours() >= 12, hr = c.hour ? 'an hour' : 'some time';
+  const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(c.date + 'T12:00Z').getUTCDay()], night = c.days === 0 || c.days === 1 && +c.from.slice(0, 2) < 6;
+  const head = c.past ? `Clocks went ${way} today` : night ? `Clocks go ${way} tonight` : c.days === 1 ? `Clocks go ${way} tomorrow` : `Clocks go ${way} on ${day}`;
+  const text = c.past ? `${c.from} became ${c.to}. Phones change themselves, but check the oven, the car and wall clocks.` : `${c.from}${night && c.days === 1 ? ' on ' + day : ''} becomes ${c.to}. You ${c.fwd ? 'lose' : 'gain'} ${hr}.`;
+  el.innerHTML = `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="currentColor" stroke-width="2.500"/><path d="M17 10.500V17l4 2.500" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/><path d="${c.fwd ? 'M26 2.500l5 3.500-5 3.500' : 'M8 2.500L3 6l5 3.500'}" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${head}</b>${text}</span>`;
+}
 function today(){
-  const { t, list } = dates(), on = list.filter(e => e.d === t), next = list.filter(e => e.d > t).slice(0, 3), uk = region().cc === 'GB', notes = [skyNote(), uk ? natureNote() : null].filter(Boolean), nice = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }), row = (a, b) => `<div><dt>${esc(a)}</dt><dd>${b}</dd></div>`, tell = e => `<b>${esc(e.name)}</b>${e.note ? '. ' + esc(e.note) : ''}`;
+  const { t, list } = dates(), on = list.filter(e => e.d === t && !e.clocks), later = list.filter(e => e.d > t), next = later.slice(0, 3), cl = later.find(e => e.clocks), uk = region().cc === 'GB', notes = [skyNote(), uk ? natureNote() : null].filter(Boolean), nice = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }), row = (a, b) => `<div><dt>${esc(a)}</dt><dd>${b}</dd></div>`, tell = e => `<b>${esc(e.name)}</b>${e.note ? '. ' + esc(e.note) : ''}`;
   $('tdate').textContent = nice(t, { weekday: 'long', day: 'numeric', month: 'long' }); $('special').innerHTML = on.map(e => row('Today is', tell(e))).join('') + notes.map(n => row(n[0], esc(n[1]))).join('');
-  $('coming').innerHTML = next.map(e => row(nice(e.d, { weekday: 'short', day: 'numeric', month: 'short' }), tell(e))).join(''); $('soon').hidden = !next.length; $('tnote').hidden = !uk; lookUpDays();
+  if (cl && !next.includes(cl)) next.push(cl); clockNotice(); $('coming').innerHTML = next.map(e => row(nice(e.d, { weekday: 'short', day: 'numeric', month: 'short' }), tell(e))).join(''); $('soon').hidden = !next.length; $('tnote').hidden = !uk; lookUpDays();
 }
 
 function render(){
@@ -366,7 +387,7 @@ function say(m){ $('note').hidden = !m; $('msg').textContent = m || '' }
 function fail(m){ // never leaves an old or invented forecast looking current
   say(m); $('demo').innerHTML = '<button type="button" data-retry>Try again</button>';
   if (data && nowS() - fetched < 3 * 3600) { $('msg').textContent = `${m} Showing the forecast from ${clock(fetched)}.`; return }
-  data = null; $('head').textContent = 'No forecast right now'; $('sub').textContent = 'Check your connection, or search for a town.'; $('wear').textContent = ''; $('alert').hidden = true; $('dial').innerHTML = '';
+  data = null; $('head').textContent = 'No forecast right now'; $('sub').textContent = 'Check your connection, or search for a town.'; $('wear').textContent = ''; $('alert').hidden = $('clocks').hidden = true; $('dial').innerHTML = '';
   for (const i of ['ctl', 'more', 'foot']) $(i).hidden = true;
 }
 

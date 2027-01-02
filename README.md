@@ -8,6 +8,8 @@ It is one file, `index.html`, with no build step and no API key. The small files
 
 The week list mentions snow when at least two of five weather centres forecast it. Under the clock it suggests the best time for a walk today and says whether frost is likely tonight.
 
+From two days before the clocks change, a notice on the front says which way and when.
+
 The Today section shows something worth looking out for, chosen from the day’s weather and what is usual in nature for the time of year, and the next key dates for the place: national days, bank holidays, festivals and clock changes. Diwali and Lunar New Year dates are built in up to 2030.
 
 ## Alerts on your phone
