@@ -97,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 17:05'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 17:45'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -170,10 +170,10 @@ function dial(){
   let nums = ''; for (let h = 0; h < 24; h++) { const n = h / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
     else { const [a, b] = P(145, n); nums += `<text x="${a}" y="${+b + 10}" font-size="29" font-weight="700" style="stroke:#0c1a30;stroke-width:7;paint-order:stroke;stroke-linejoin:round">${h || '00'}</text>` } }
   sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(86, a), [x2, y2] = P(wet ? 86 + Math.min(41, 10 + 31 * Math.sqrt(s.p / 2.5)) : 86.1, a);
-    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`;
-    if (k && i === k) { const [c, d] = P(77, a); g += `<circle cx="${c}" cy="${d}" r="6" fill="var(--fi)"/>` } });
-  // the red hand, like a watch's: over the rain, behind the numbers
-  g += `<path transform="rotate(${nA * 180 / Math.PI} 180 180)" d="M180 2L184.500 30L183.500 94A7 7 0 1 1 176.500 94L175.500 30Z" fill="var(--now)"/>` + nums;
+    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`; });
+  // the red hand, like a watch's: over the rain, behind the numbers. It follows the slider, leaving a small mark at now
+  if (k) { const [a, b] = P(165, nA), [c, d] = P(179, nA); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="4" stroke-linecap="round"/>` }
+  g += `<path transform="rotate(${ang(t) * 180 / Math.PI} 180 180)" d="M180 2L184.500 30L183.500 94A7 7 0 1 1 176.500 94L175.500 30Z" fill="var(--now)"/>` + nums;
   // the temperature the next time each of these hours comes round
   const start = Math.floor((now + data.utc_offset_seconds) / 86400) * 86400 - data.utc_offset_seconds;
   for (let h = 0; h < 24; h += 3) { let at = start + h * 3600; if (at < now - 900) at += 86400; const c = hourly('temperature_2m', at), [a, b] = P(h % 12 ? 110 : 114, ang(at));
