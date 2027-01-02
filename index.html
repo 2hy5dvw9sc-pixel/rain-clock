@@ -97,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 18:10'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 18:20'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -322,7 +322,7 @@ async function lookUpDays(){ // one-off and overseas public holidays; the built-
 }
 function dates(){ // everything from today on, soonest first
   const r = region(), t = iso(local(nowS())), y = +t.slice(0, 4), own = [...keyDays(y, r), ...keyDays(y + 1, r)], more = (official[r.cc + r.nation] || []).filter(e => !own.some(o => o.d === e.d && (r.cc !== 'GB' || /bank holiday/i.test(o.name + o.note))));
-  const c = clockChange(); if (c) own.push({ d: c.date, clocks: 1, name: `Clocks go ${c.fwd ? 'forward' : 'back'}`, note: `${c.from} becomes ${c.to}. ${c.fwd ? 'An hour less sleep, and lighter evenings' : 'An extra hour in bed, and darker evenings'}.` });
+  const c = clockChange(); if (c && c.days <= 14) own.push({ d: c.date, clocks: 1, name: `Clocks go ${c.fwd ? 'forward' : 'back'}`, note: `${c.from} becomes ${c.to}. ${c.fwd ? 'An hour less sleep, and lighter evenings' : 'An extra hour in bed, and darker evenings'}.` });
   return { t, list: [...own, ...more].filter((e, i, a) => e.d >= t && a.findIndex(o => o.d === e.d && o.name === e.name) === i).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) };
 }
 
