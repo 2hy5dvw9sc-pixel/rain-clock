@@ -97,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 18:20'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 18:35'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -168,6 +168,8 @@ function dial(){
   let g = '<circle cx="180" cy="180" r="176" fill="var(--face)"/>';
   const li = stages(), nA = ang(now), [tx, ty] = P(168, nA);
   // from midnight round to the red line is tomorrow: shade it, and name it once there is room
+  // the face is nearly black at night, so the rest of today is lit as well
+  g += nA > .002 ? `<path d="M180 180L${tx} ${ty}A168 168 0 ${nA < Math.PI ? 1 : 0} 1 180 12Z" fill="#a9c0ff" fill-opacity="${lightAt(t) === 'day' ? .07 : .2}"/>` : '';
   if (nA > .12) g += `<path d="M180 180V12A168 168 0 ${nA > Math.PI ? 1 : 0} 1 ${tx} ${ty}Z" fill="#020817" fill-opacity=".5"/><line x1="180" y1="58" x2="180" y2="92" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
   if (nA > .85) { const [a1, b1] = P(140, .02), [a2, b2] = P(140, .78); g += `<path id="tm" d="M${a1} ${b1}A140 140 0 0 1 ${a2} ${b2}" fill="none"/><text font-size="15.500" font-weight="700" fill-opacity=".92"><textPath href="#tm" startOffset="52%">tomorrow</textPath></text>` }
   for (const q of li) { const a1 = ang(q.s), sweep = q.e - q.s > 86000 ? Math.PI * 2 - .001 : (ang(q.e) - a1 + Math.PI * 2) % (Math.PI * 2), a2 = a1 + sweep, [x1, y1] = P(173, a1), [x2, y2] = P(173, a2); g += `<path d="M${x1} ${y1}A173 173 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="${LIGHT[q.k][1]}" stroke-width="10"/>` }
@@ -510,7 +512,8 @@ void main(){
   col = mix(col, mix(vec3(.13,.18,.13)*amb, air, .62), smoothstep(-e1, e1, far-uv.y)*(1.-photo));
   // the cathedral
   float cw = min(asp*.98, asp > 1.05 ? .62 : mix(.46, .36, smoothstep(.5,.66,asp))), cx = asp > 1.05 ? -asp*.5+.06*asp+cw*.5 : 0.; vec2 m = vec2((x-cx)/cw+.5, (uv.y-H-.008)/(cw*.5));
-  if (m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) { vec4 s = texture2D(C, vec2(m.x, 1.-m.y))*cath; if (s.a > .01) { s.rgb /= s.a;
+  vec4 cs = texture2D(C, clamp(vec2(m.x, 1.-m.y), 0., 1.)); // read outside the test below, or its edges show as a thin box
+  if (m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) { vec4 s = cs*cath; if (s.a > .01) { s.rgb /= s.a;
     float face = .62 + .75*(s.b-.5)*clamp((sx-.31)*15., -1., 1.), isRoof = smoothstep(.52, .44, s.r)*(1.-smoothstep(.2,.5,s.g));
     vec3 stone = mix(vec3(1.,.93,.79), vec3(.80,.90,1.05), isRoof)*(s.r*1.12-.06); stone = mix(stone, vec3(.90,.94,1.), snow*isRoof*.85);
     vec3 cc = stone*(amb*.66 + warm*sunny*.55*face*smoothstep(-3.,6.,el));
@@ -530,7 +533,8 @@ void main(){
     float wn = cab*step(.0092, bp.y)*step(bp.y, .0124)*step(.3, fract((bp.x+.05)*52.))*step(fract((bp.x+.05)*52.), .72);
     vec3 bc = hull > .5 ? mix(vec3(.05,.06,.08), vec3(.62,.13,.10), step(.0054,bp.y)) : mix(vec3(.06,.25,.20), vec3(.72,.70,.62), rf); bc = mix(bc, vec3(.85,.9,.95), snow*rf)*(amb*.95+.03); bc = mix(bc, mix(vec3(.5,.6,.68)*amb, vec3(1.,.78,.42), dusk), wn); col = mix(col, bc, max(hull, cab)*(1.-photo)); }
   vec2 pu = vec2((x-B.x)/B.z, (uv.y-B.y)/B.w);
-  if (photo > .01 && pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 s = texture2D(P, vec2(pu.x, 1.-pu.y)); if (s.a > .01) {
+  vec4 ps = texture2D(P, clamp(vec2(pu.x, 1.-pu.y), 0., 1.));
+  if (photo > .01 && pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 s = ps; if (s.a > .01) {
     vec3 p = s.rgb/s.a; float a = smoothstep(.35, .85, s.a), g0 = dot(p, vec3(.3,.59,.11)), grey = clamp(cov*.55 + rain*.2, 0., .7)*day;
     float lawn = smoothstep(.0, .10, p.g-max(p.r,p.b)*.96); p = mix(p, vec3(.88,.92,.97)*(.55+.5*g0), snow*(.22+.62*lawn));
     p = mix(p, vec3(g0)*vec3(.97,1.,1.04), grey*.55); p = mix(p, vec3(.42), grey*.22);
