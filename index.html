@@ -97,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 20:15'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 20:25'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -225,8 +225,8 @@ function wear(){
   const now = nowS(), r = spells(slots(48)), hrs = [0, 1, 2, 3, 4, 5, 6].map(i => now + i * 3600), cold = Math.round(Math.min(...hrs.map(t => hourly('apparent_temperature', t)))), a = r[0];
   const gust = a ? Math.max(...[...Array(12)].map((_, i) => hourly('wind_gusts_10m', now + i * 3600))) : 0, snow = a && snowy(codeAt(a.s));
   const clothes = cold < 0 ? `Wrap up warm with a thick coat, hat and gloves. It will feel like ${deg(cold)}.` : cold < 6 ? `Wrap up warm with a winter coat and scarf. It will feel like ${deg(cold)}.` : cold < 11 ? 'Wear a warm jacket.' : cold < 16 ? 'Wear a light jacket or jumper.' : cold < 21 ? 'A light layer is enough.' : 'T-shirt weather.';
-  const thunder = hrs.some(t => codeAt(t) >= 95);
-  return clothes + ' ' + (thunder ? 'Thunder is possible, so stay indoors if you hear it.' : !a ? 'No umbrella needed.' : snow ? 'Wear waterproof boots.' : gust > 35 ? 'Too gusty for an umbrella, so wear a hood.' : a.s <= now + 3600 ? 'Take an umbrella.' : `Take an umbrella if you’ll be out after ${when(a.s)}.`);
+  const thunder = hrs.some(t => codeAt(t) >= 95), dry = !spells(slots(96)).length ? '' : local(now).getUTCHours() >= 17 ? ' tonight' : ' for now'; // rain is coming, just not in the next 12 hours
+  return clothes + ' ' + (thunder ? 'Thunder is possible, so stay indoors if you hear it.' : !a ? `No umbrella needed${dry}.` : snow ? 'Wear waterproof boots.' : gust > 35 ? 'Too gusty for an umbrella, so wear a hood.' : a.s <= now + 3600 ? 'Take an umbrella.' : `Take an umbrella if you’ll be out after ${when(a.s)}.`);
 }
 
 // ---- The best hour for a walk: in the next daylight, driest first, then the most comfortable and least windy
@@ -488,7 +488,7 @@ void main(){
   if (night > .2 && fly > 0. && fly < 1. && hash(vec2(mc,6.)) > .15) { float go = hash(vec2(mc,7.)) > .5 ? 1. : -1.; vec2 dir = normalize(vec2(go, -.30-.35*hash(vec2(mc,8.)))), rel = vec2(x, uv.y) - (vec2((hash(vec2(mc,9.))-.5)*asp*.7-go*.14, .68+.27*hash(vec2(mc,10.))) + dir*fly*.42);
     float back = -dot(rel, dir), side3 = abs(rel.x*dir.y-rel.y*dir.x); shoot = sin(3.1416*fly)*(step(0.,back)*pow(max(0.,1.-back/.17),1.6)*(exp(-side3*650.)+.22*exp(-side3*140.)) + 1.2*exp(-length(rel)*260.)); }
   sky += night*band*vec3(.055,.06,.10);
-  vec2 mp = asp > 1.05 ? vec2(-.30*asp, .60) : vec2(.40*asp, .785), mv = (vec2(x, uv.y)-mp)/.023; float md = length(mv), late = 1.-smoothstep(-9., -2., el);
+  vec2 mp = asp > 1.05 ? vec2(-.30*asp, .60) : vec2(.40*asp, asp > .6 ? .69 : .785), mv = (vec2(x, uv.y)-mp)/.023; float md = length(mv), late = 1.-smoothstep(-9., -2., el);
   sky += late*vec3(.20,.24,.36)*(.5-.5*cos(mo))*(exp(-md*.28)*.9+exp(-md*.08)*.25);
   float lc = floor(T/8.), lt = T-lc*8.-1.5-3.5*hash(vec2(lc, 3.)), flash = storm*(step(0., lt)*exp(-lt*6.)*.75 + step(.26, lt)*exp(-(lt-.26)*4.)*.6), lx = (hash(vec2(lc, 8.))-.5)*asp*.8;
   // clouds on a flat layer, so they shrink and crowd towards the horizon
@@ -528,10 +528,10 @@ void main(){
   float mt = .094 + .004*noise(vec2(x*6., 3.)), gr = fbm(vec2(x*40., uv.y*420.)); vec3 grass = mix(vec3(.17,.25,.09), vec3(.38,.44,.19), gr); grass = mix(grass, vec3(.86,.90,.96), snow*.9)*amb; grass += warm*gold*sunny*.12; grass *= mix(.62, 1.05, smoothstep(bank, mt, uv.y));
   col = mix(col, grass, smoothstep(-e1, e1, mt-uv.y)*(1.-photo));
   // a moored narrowboat
-  vec2 bp = vec2(x-(asp > 1.05 ? cx+.16 : asp*.20), uv.y-bank); float hw = .062;
+  vec2 bp = vec2(x-(asp > 1.05 ? cx+.16 : asp > .6 ? asp*.5-.066 : asp*.20), uv.y-bank); float hw = .062;
   if (abs(bp.x) < hw && bp.y < .0175) { float bow = smoothstep(hw, hw-.012, abs(bp.x)), hull = step(bp.y, .0068+.003*(1.-bow)), cab = step(abs(bp.x+.004), hw*.74)*step(bp.y, .0150), rf = cab*step(.0138, bp.y);
     float wn = cab*step(.0092, bp.y)*step(bp.y, .0124)*step(.3, fract((bp.x+.05)*52.))*step(fract((bp.x+.05)*52.), .72);
-    vec3 bc = hull > .5 ? mix(vec3(.05,.06,.08), vec3(.62,.13,.10), step(.0054,bp.y)) : mix(vec3(.06,.25,.20), vec3(.72,.70,.62), rf); bc = mix(bc, vec3(.85,.9,.95), snow*rf)*(amb*.95+.03); bc = mix(bc, mix(vec3(.5,.6,.68)*amb, vec3(1.,.78,.42), dusk), wn); col = mix(col, bc, max(hull, cab)*(1.-photo)); }
+    vec3 bc = hull > .5 ? mix(vec3(.05,.06,.08), vec3(.62,.13,.10), step(.0054,bp.y)) : mix(vec3(.06,.25,.20), vec3(.72,.70,.62), rf); bc = mix(bc, vec3(.85,.9,.95), snow*rf)*(amb*.95+.03+.16*dusk); bc = mix(bc, mix(vec3(.5,.6,.68)*amb, vec3(1.,.78,.42), dusk), wn); col = mix(col, bc, max(hull, cab)*(1.-photo)); }
   vec2 pu = vec2((x-B.x)/B.z, (uv.y-B.y)/B.w);
   vec4 ps = texture2D(P, clamp(vec2(pu.x, 1.-pu.y), 0., 1.));
   if (photo > .01 && pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 s = ps; if (s.a > .01) {
