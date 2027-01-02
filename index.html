@@ -96,7 +96,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 16:25'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 16:35'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -166,16 +166,17 @@ function dial(){
       for (let t = from + 1200, i = 0; t < to - 900; t += 2400, i++) if (Math.abs(t - from - len / 2) > 2900) { const [a, b] = P(173 + [1.8, -2, .4][i % 3], ang(t)); g += `<circle cx="${a}" cy="${b}" r="${[1.5, 1, 1.9, 1.1][i % 4]}" fill="#fff"/>` } } }
   const sw = k => `<i style="background:${LIGHT[k][1]}"></i>`, edge = (k, side) => li.slice(side === 's' ? 1 : 0, side === 's' ? undefined : -1).find(q => q.k === k)?.[side], range = (k, name) => { if (!li.some(q => q.k === k)) return ''; const a = edge(k, 's'), b = edge(k, 'e'); return `<span>${sw(k)}${name} ${a && b ? clock(a) + ' to ' + clock(b) : 'all day'}</span>` };
   $('light').innerHTML = range('day', 'Daylight') + range('dark', 'Dark') + (li.some(q => q.k === 'dusk' || q.k === 'dawn') ? `<span>${sw('dusk')}Twilight</span>` : '') + '<span class="thin">Small numbers: temperature. Longer spokes: heavier rain.</span>';
-  for (let h = 0; h < 24; h++) { const n = h / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
-    else { const [a, b] = P(145, n); g += `<text x="${a}" y="${+b + 10}" font-size="29" font-weight="700">${h || '00'}</text>` } }
+  let nums = ''; for (let h = 0; h < 24; h++) { const n = h / 24 * Math.PI * 2; if (h % 3) { const [a, b] = P(165, n), [c, d] = P(158, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>` }
+    else { const [a, b] = P(145, n); nums += `<text x="${a}" y="${+b + 10}" font-size="29" font-weight="700" style="stroke:#0c1a30;stroke-width:7;paint-order:stroke;stroke-linejoin:round">${h || '00'}</text>` } }
   sl.forEach((s, i) => { const a = ang(s.s + Q / 2), wet = s.p >= .1, [x1, y1] = P(86, a), [x2, y2] = P(wet ? 86 + Math.min(41, 10 + 31 * Math.sqrt(s.p / 2.5)) : 86.1, a);
     g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${wet ? '--rain' : '--dot'})" stroke-width="${wet ? 4.8 : 3}" stroke-linecap="round"/>`;
     if (k && i === k) { const [c, d] = P(77, a); g += `<circle cx="${c}" cy="${d}" r="6" fill="var(--fi)"/>` } });
+  // the red hand, like a watch's: over the rain, behind the numbers
+  g += `<path transform="rotate(${nA * 180 / Math.PI} 180 180)" d="M180 2L184.500 30L183.500 94A7 7 0 1 1 176.500 94L175.500 30Z" fill="var(--now)"/>` + nums;
   // the temperature the next time each of these hours comes round
   const start = Math.floor((now + data.utc_offset_seconds) / 86400) * 86400 - data.utc_offset_seconds;
   for (let h = 0; h < 24; h += 3) { let at = start + h * 3600; if (at < now - 900) at += 86400; const c = hourly('temperature_2m', at), [a, b] = P(h % 12 ? 110 : 114, ang(at));
     g += `<text x="${a}" y="${+b + 7}" font-size="20" font-weight="700" style="fill:${c < 3 ? '#b9dcff' : c < 15 ? '#ffe3b0' : c < 24 ? '#ffc766' : '#ff9d73'};stroke:#0c1a30;stroke-width:8;paint-order:stroke;stroke-linejoin:round">${deg(c).replace('-', '−')}</text>` }
-  const n = ang(now); for (const [from, to] of [[79, 95], [162, 179]]) { const [a, b] = P(from, n), [c, d] = P(to, n); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--now)" stroke-width="6" stroke-linecap="round"/>` } // gap keeps the numbers clear
   paint(t, !k);
   const temp = k ? hourly('temperature_2m', t) : data.current.temperature_2m, feel = k ? hourly('apparent_temperature', t) : data.current.apparent_temperature;
   const what = x.p >= .1 ? force(x.p) + ' ' + wetWord(t).toLowerCase() : 'dry';
