@@ -74,7 +74,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--
 #more{background:var(--panel);padding:28px 0 48px}#more .in{display:grid;gap:40px}
 .pic{background:var(--panel);font-size:14px}.pic:has(#pic:empty){display:none}.pic p{padding-top:16px;padding-bottom:2px}.pic a{color:inherit}.pic button{text-decoration:underline;text-underline-offset:4px;padding:0}
 dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
-dt{font-weight:600}dd{margin:0}
+.today{grid-column:1/-1}.two{display:grid;gap:22px 48px}h3{margin:0;font-size:18px;line-height:1.25;font-weight:700}#soon h3{margin-top:4px}@media(min-width:760px){.two{grid-template-columns:1fr 1.1fr}#soon h3{margin-top:12px}}dt{font-weight:600}dd{margin:0}
 .hint{font-size:15px;margin-top:6px}#days{margin-top:12px}.day{display:grid;grid-template-columns:3.2em 26px 4.4em 2em 1fr 2em;gap:8px;align-items:center;min-height:52px;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-variant-numeric:tabular-nums}
 .day b{font-weight:600}.day i{display:block;height:12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
 .day u{position:absolute;inset-block:0;border-radius:9px;background:var(--ink)}.day i+span{text-align:right;font-weight:600}.day:has(.sn){padding:11px 0 10px;row-gap:1px}.day .sn{grid-column:3/-1;font-size:15px;font-weight:600;color:var(--rain)}.day .w{font-size:15px;white-space:nowrap}
@@ -84,6 +84,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <div class="pic"><p class="in"><span id="pic"></span> <button id="another" hidden>Show another landmark</button></p></div>
 <section id="more" hidden><div class="in">
   <p id="light" class="key"></p>
+  <div class="today"><h2>Today</h2><p class="hint" id="tdate"></p><div class="two"><div><dl id="special"></dl><p class="hint" id="tnote">Nature notes are what’s usual for the time of year.</p></div><div id="soon"><h3>Coming up</h3><dl id="coming"></dl></div></div></div>
   <div><h2>What that means for you</h2><dl id="tips"></dl></div>
   <div><h2>The week</h2><p class="hint">Each bar runs from the day’s coldest to its warmest. Blue is cold, orange is hot.</p><div id="days"></div><p class="hint" id="snhint" hidden>The snow notes compare the UK, European, US, German and French weather centres.</p></div>
 </div></section>
@@ -96,7 +97,7 @@ footer{background:var(--panel);padding-bottom:max(32px,env(safe-area-inset-botto
 <footer id="foot" hidden><div class="in"><span id="stamp"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. Timings are estimates, and showers are the hardest to pin down. Banners come from this forecast and are not official weather warnings.<br><span id="ver"></span> <button id="upd">Check for updates</button></div></footer>
 <script>
 {
-const BUILD = '2027-01-02 16:35'; // change this with every release: open apps compare it and refresh themselves
+const BUILD = '2027-01-02 17:05'; // change this with every release: open apps compare it and refresh themselves
 const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = id => document.getElementById(id), Q = 900;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -261,6 +262,97 @@ function week(){
     return `<div class="day"><b>${name}</b>${icon(d.weather_code[i])}<span class="w">${Math.round(d.precipitation_probability_max[i] ?? 0)}% wet</span><span>${deg(a)}</span><i><u style="left:${(a - lo) / w * 100}%;width:${Math.max(4, (b - a) / w * 100)}%;background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(k => heatOf(a + (b - a) * k))})"></u></i><span>${deg(b)}</span>${snow}</div>` }).join(''); $('snhint').hidden = !noted;
 }
 
+// ---- Today: something worth looking out for, and the key dates for this place
+let official = {}; // extra public holidays looked up once per country
+const DAY = 86400000, iso = d => d.toISOString().slice(0, 10), utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d)), plus = (d, n) => new Date(+d + n * DAY);
+function region(){
+  if (PREVIEW) return { cc: 'GB', nation: 'England' }; const { lat, lon } = place, cc = place.cc || (data?.timezone === 'Europe/London' ? 'GB' : '');
+  if (cc !== 'GB') return { cc, nation: '' }; if (/^(England|Scotland|Wales|Northern Ireland)$/.test(place.nation)) return { cc, nation: place.nation };
+  return { cc, nation: lon < -5.4 && lat > 54 && lat < 55.4 ? 'Northern Ireland' : lat > 55.1 ? 'Scotland' : lon < -3.1 && lat > 51.35 && lat < 53.5 ? 'Wales' : 'England' };
+}
+const nearEly = () => PREVIEW || !!place && km(place, ELY) < 25;
+function easter(y){ const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114; return utc(y, n / 31 | 0, n % 31 + 1) }
+function sunTurn(y, m, deg){ // the day the sun reaches 0, 90, 180 or 270 degrees along its yearly path
+  for (let t = utc(y, m, 18) / 1000; ; t += 1800) { const r = Math.PI / 180, d = t / 86400 - 10957.5, g = (357.529 + .98560028 * d) * r, L = 280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g); if (((L - deg) % 360 + 540) % 360 - 180 >= 0) return new Date(Math.floor(t / 86400) * DAY) }
+}
+function keyDays(y, { cc, nation }){
+  const out = [], add = (d, name, note = '') => out.push({ d: iso(d), name, note }), south = !PREVIEW && place?.lat < 0, nth = (m, n, dow) => { const a = utc(y, m, 1); return plus(a, (dow - a.getUTCDay() + 7) % 7 + (n - 1) * 7) }, last = (m, dow) => { const a = plus(utc(y, m + 1, 1), -1); return plus(a, -((a.getUTCDay() - dow + 7) % 7)) };
+  add(sunTurn(y, 3, 0), south ? 'Autumn equinox' : 'Spring equinox', 'Day and night are about equal.'); add(sunTurn(y, 6, 90), south ? 'Winter solstice' : 'Summer solstice', south ? 'The shortest day.' : 'The longest day.'); add(sunTurn(y, 9, 180), south ? 'Spring equinox' : 'Autumn equinox', 'Day and night are about equal.'); add(sunTurn(y, 12, 270), south ? 'Summer solstice' : 'Winter solstice', south ? 'The longest day.' : 'The shortest day. The light starts to return.');
+  if (cc === 'GB') {
+    const E = easter(y), is = (...n) => n.includes(nation), x = utc(y, 12, 25).getUTCDay(), ny = utc(y, 1, 1).getUTCDay(), advent = plus(utc(y, 12, 24), -utc(y, 12, 24).getUTCDay() - 21), stand = d => add(d, 'Bank holiday', 'In place of one that fell at the weekend.');
+    add(utc(y, 1, 1), 'New Year’s Day', 'Bank holiday.'); if (ny === 6) stand(utc(y, 1, 3)); if (ny === 0) stand(utc(y, 1, 2));
+    add(utc(y, 1, 5), 'Twelfth Night', 'The traditional time to take the decorations down.'); add(utc(y, 2, 14), 'Valentine’s Day'); add(plus(E, -47), 'Pancake Day', 'Shrove Tuesday, the day before Lent.');
+    add(plus(E, -21), 'Mother’s Day', 'Mothering Sunday.'); add(last(3, 0), 'Clocks go forward', 'An hour less sleep, and lighter evenings.'); add(utc(y, 4, 1), 'April Fools’ Day', 'Jokes stop at noon.');
+    add(plus(E, -2), 'Good Friday', 'Bank holiday.'); add(E, 'Easter Sunday'); if (!is('Scotland')) add(plus(E, 1), 'Easter Monday', 'Bank holiday.');
+    add(nth(5, 1, 1), 'Early May bank holiday'); add(last(5, 1), 'Spring bank holiday'); add(nth(6, 3, 0), 'Father’s Day'); add(utc(y, 7, 15), 'St Swithin’s Day', 'Folklore says rain today means 40 more days of it. It rarely does.');
+    add(is('Scotland') ? nth(8, 1, 1) : last(8, 1), 'Summer bank holiday'); add(utc(y, 10, 31), 'Halloween'); add(last(10, 0), 'Clocks go back', 'An extra hour in bed, and darker evenings.'); add(utc(y, 11, 5), 'Bonfire Night', 'Check for hedgehogs before lighting a fire.');
+    add(utc(y, 11, 11), 'Armistice Day', 'Two minutes’ silence at 11:00.'); add(nth(11, 2, 0), 'Remembrance Sunday'); add(advent, 'Advent Sunday', 'The countdown to Christmas begins.');
+    add(utc(y, 12, 24), 'Christmas Eve'); add(utc(y, 12, 25), 'Christmas Day', 'Bank holiday.'); add(utc(y, 12, 26), 'Boxing Day', x === 5 || x === 6 ? '' : 'Bank holiday.'); if (x === 5) stand(utc(y, 12, 28)); if (x === 6) { stand(utc(y, 12, 27)); stand(utc(y, 12, 28)) } if (x === 0) stand(utc(y, 12, 27)); add(utc(y, 12, 31), 'New Year’s Eve');
+    if (is('England')) { add(plus(utc(y, 1, 7), (8 - utc(y, 1, 7).getUTCDay()) % 7), 'Plough Monday', 'The old start of the farming year, still marked in the Fens.'); add(utc(y, 4, 23), 'St George’s Day', 'England’s patron saint.'); add(plus(advent, -7), 'Stir-up Sunday', 'The traditional day to make the Christmas pudding.') }
+    if (is('Scotland')) { add(utc(y, 1, 2), '2nd January', 'Bank holiday.'); add(utc(y, 1, 25), 'Burns Night'); add(utc(y, 11, 30), 'St Andrew’s Day', 'Scotland’s patron saint.') }
+    if (is('Wales')) add(utc(y, 3, 1), 'St David’s Day', 'Wales’s patron saint.');
+    if (is('Northern Ireland')) { add(utc(y, 3, 17), 'St Patrick’s Day'); add(utc(y, 7, 12), 'The Twelfth', 'Bank holiday.') }
+    if (nearEly()) add(utc(y, 6, 23), 'St Etheldreda’s Day', 'She founded the abbey that became Ely Cathedral.');
+    // festivals that follow other calendars
+    const diwali = { 2027: [10, 29], 2028: [10, 17], 2029: [11, 5], 2030: [10, 26] }[y]; if (diwali) add(utc(y, ...diwali), 'Diwali', 'The festival of lights.'); const lunar = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] }[y]; if (lunar) add(utc(y, ...lunar), 'Lunar New Year'); add(utc(y, 4, 14), 'Vaisakhi', 'The Sikh festival of the Khalsa.');
+    try { const f = (ca, o) => new Intl.DateTimeFormat('en-GB-u-ca-' + ca, { timeZone: 'UTC', ...o }), I = f('islamic-umalqura', { day: 'numeric', month: 'numeric' }), J = f('hebrew', { day: 'numeric', month: 'long' }), part = (F, d) => { const p = F.formatToParts(d), g = k => (p.find(q => q.type === k)?.value || '').replace(/^0/, ''); return g('day') + ' ' + g('month') };
+      for (let d = utc(y, 1, 1); d.getUTCFullYear() === y; d = plus(d, 1)) { const i = part(I, d), m = d.getUTCMonth();
+        if (i === '1 10') add(d, 'Eid al-Fitr', 'Expected about now. The exact day depends on the moon.'); if (i === '10 12') add(d, 'Eid al-Adha', 'Expected about now. The exact day depends on the moon.');
+        if (m > 7) { const j = part(J, d); if (j === '1 Tishri') add(plus(d, -1), 'Rosh Hashanah', 'Jewish New Year, beginning at sunset.'); if (j === '25 Kislev') add(plus(d, -1), 'Hanukkah', 'Begins at sunset.') } } } catch {}
+  }
+  return out;
+}
+async function lookUpDays(){ // one-off and overseas public holidays; the built-in dates stand if this can't be reached
+  if (PREVIEW || !place || !data) return; const r = region(), k = r.cc + r.nation; if (!r.cc || official[k]) return; official[k] = [];
+  try {
+    if (r.cc === 'GB') { const j = await get('https://www.gov.uk/bank-holidays.json'); official[k] = j[{ Scotland: 'scotland', 'Northern Ireland': 'northern-ireland' }[r.nation] || 'england-and-wales'].events.map(e => ({ d: e.date, name: /bank holiday/i.test(e.title) ? e.title : 'Bank holiday', note: /bank holiday/i.test(e.title) ? '' : `For ${e.title}.` })) }
+    else { const y = local(nowS()).getUTCFullYear(), a = await Promise.all([y, y + 1].map(n => get(`https://date.nager.at/api/v3/PublicHolidays/${n}/${encodeURIComponent(r.cc)}`))); official[k] = a.flat().filter(e => e.global).map(e => ({ d: e.date, name: e.name, note: e.localName && e.localName !== e.name ? e.localName + '. Public holiday.' : 'Public holiday.' })) }
+    render();
+  } catch {}
+}
+function dates(){ // everything from today on, soonest first
+  const r = region(), t = iso(local(nowS())), y = +t.slice(0, 4), own = [...keyDays(y, r), ...keyDays(y + 1, r)], more = (official[r.cc + r.nation] || []).filter(e => !own.some(o => o.d === e.d && (r.cc !== 'GB' || /bank holiday/i.test(o.name + o.note))));
+  return { t, list: [...own, ...more].filter((e, i, a) => e.d >= t && a.findIndex(o => o.d === e.d && o.name === e.name) === i).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) };
+}
+
+// What is usual in Britain month by month. ~ needs a mild dry day, * a clear evening, @ is for around Ely
+const NATURE = [
+  ['Flowers|Snowdrops are starting to show in gardens and churchyards.', 'Birds|Robins sing right through winter, often under street lights after dark.', '@Birds|Wild swans from Iceland are wintering on the Ouse Washes. They fly in to roost at dusk.', 'Trees|Hazel catkins are lengthening into yellow lambs’ tails.', 'Birds|Starlings gather in swirling flocks just before dusk.', '*Night sky|Orion is high in the south this evening. Look for the three stars of his belt.', 'Flowers|Look for winter aconites, small yellow cups under bare trees.', 'Birds|Redwings and fieldfares from Scandinavia are feeding in fields and hedges.', 'Wildlife|Foxes are at their noisiest this month. Listen for barks after dark.', '@Birds|Barn owls hunt low along the Fen ditches around dusk.', 'Birds|Long-tailed tits move through the hedges in small, chattering flocks.'],
+  ['Flowers|Snowdrops are at their best.', 'Flowers|Crocuses are opening on lawns and verges.', 'Birds|Song thrushes are singing from the treetops, repeating each phrase.', 'Birds|Rooks are back at the treetops, repairing last year’s nests.', 'Trees|Hazel catkins shed clouds of yellow pollen in the breeze.', '~Butterflies|A mild, sunny spell can wake the first brimstone, a pale yellow butterfly.', 'Flowers|Lesser celandines are starting to shine on sunny banks.', 'Birds|Great tits are calling. It sounds like “teacher, teacher”.', '@Birds|Wild swans are still on the Ouse Washes, and will soon head back to Iceland.', 'Wildlife|The first frogspawn is appearing in ponds.'],
+  ['Flowers|Daffodils are out on verges and in gardens.', 'Flowers|Primroses are flowering on shady banks.', 'Trees|Blackthorn blossom is whitening the hedges before its leaves appear.', '~Butterflies|Brimstones and small tortoiseshells are out on sunny days.', 'Birds|Chiffchaffs are back from the south, singing their own name.', '@Wildlife|Brown hares are boxing in the Fen fields, most often early in the day.', '~Insects|Big queen bumblebees are out looking for somewhere to nest.', 'Trees|Magnolias are opening in gardens.', 'Wildlife|Toads are on the move to their ponds on mild, damp evenings. Mind them on the road.', 'Flowers|Violets are out in hedge bottoms. Get close for the scent.'],
+  ['Trees|Cherry blossom is out. A windy day brings it down like snow.', '~Butterflies|Orange-tips are flying along hedges and verges.', 'Birds|Swallows are arriving from Africa.', 'Flowers|Cowslips are out in meadows and on verges.', 'Flowers|Wood anemones are carpeting old woodland.', 'Birds|The dawn chorus is building. It is worth opening a window early.', '@Birds|Marsh harriers are tumbling over the reeds at Wicken Fen in their display flights.', 'Flowers|The first bluebells are opening in the woods.', 'Birds|Listen for the first cuckoo. They return around now.', 'Trees|Fresh green leaves are breaking on the hedges.'],
+  ['Flowers|Cow parsley is frothing white along the lanes.', 'Trees|Hawthorn blossom is out, which is why it is called may.', 'Birds|Swifts are back, screaming over the rooftops.', 'Birds|The dawn chorus is at its peak this month.', '@Birds|Look for cygnets and ducklings on the Great Ouse.', 'Trees|Horse chestnuts are covered in white candles of flower.', '~Butterflies|Holly blues are flying around garden hedges and ivy.', 'Flowers|Wisteria and lilac are scenting gardens.', '~Insects|Mayflies dance over the water on warm, still evenings.', 'Flowers|Buttercups are turning the meadows yellow.'],
+  ['Flowers|Dog roses are out in the hedges.', 'Flowers|Poppies are lighting up field edges.', '~Butterflies|Meadow browns and common blues are out in long grass.', 'Trees|Elderflower is out, and smells best on a dry morning.', '~Wildlife|Bats are out hunting just after sunset.', '@~Insects|Dragonflies and damselflies are busy over Wicken Fen.', '*Night sky|Look low in the north an hour or two after sunset for noctilucent clouds, which glow electric blue.', 'Flowers|Honeysuckle is at its most scented in the evening.', 'Birds|Young birds are leaving the nest and begging loudly to be fed.', 'Flowers|Foxgloves are in flower in woods and gardens.'],
+  ['~Butterflies|It’s one of the best months for butterflies. Try a sunny patch of flowers around midday.', 'Flowers|Lavender is in full flower, and humming with bees.', '~Butterflies|Peacocks and red admirals are feeding on buddleia.', 'Fields|Wheat and barley are turning gold.', '~Insects|Dragonflies are patrolling ponds and rivers.', 'Trees|Lime trees are in flower. You will often smell them before you see them.', 'Birds|Enjoy the swifts while they are here. Most leave by early August.', '~Insects|Flying ants often swarm on a warm, still day around now.', 'Flowers|Meadowsweet is creamy and sweet-smelling along damp ditches.', '~Wildlife|Grasshoppers are singing in the long grass.'],
+  ['Fruit|The first blackberries are ripening.', '~Butterflies|Painted ladies and red admirals are feeding on late garden flowers.', '@Fields|Harvest is under way, and combines often work late across the Fens.', 'Flowers|Sunflowers are at their best.', 'Trees|Rowan berries are turning bright red.', 'Birds|Swallows and martins are gathering on wires, getting ready to leave.', '~Insects|Crickets are singing on warm evenings.', '*Night sky|The Summer Triangle of three bright stars is high overhead after dark.', 'Birds|The skies are quieter now that most swifts have left for Africa.', 'Fruit|Early plums and apples are ready in gardens.'],
+  ['Wildlife|Dewy mornings show up hundreds of spider webs.', 'Trees|Conkers are starting to fall.', 'Birds|The last swallows are leaving for Africa.', '~Insects|Ivy is flowering, and is often covered in bees and late butterflies.', 'Birds|Tawny owls are calling to each other after dark.', '~Butterflies|Commas and red admirals are feeding on fallen fruit.', 'Fungi|Mushrooms are coming up after rain. Look, but do not eat any you are unsure of.', 'Fruit|Sloes and hips are ripening in the hedges.', 'Trees|The first leaves are turning.', '@Birds|Large flocks of starlings are gathering over the Fens towards dusk.'],
+  ['Trees|Autumn colour is building towards its best.', 'Birds|Redwings are arriving at night. Listen for a thin “seep” overhead in the dark.', '@Birds|The first wild swans of winter are arriving on the Ouse Washes from Iceland.', 'Birds|Jays are busy burying acorns for the winter.', 'Fungi|It’s peak time for fungi in the woods. Look, but do not eat any you are unsure of.', 'Trees|Spindle berries are bright pink and orange in the hedges.', 'Birds|Geese are passing over in long, noisy V shapes.', 'Trees|Field maples are turning butter yellow.', 'Wildlife|Hedgehogs are feeding up before hibernating. Leave a gap under the fence.', '~Insects|Late bees and hoverflies are feeding on ivy flowers.'],
+  ['Trees|Beech and oak are holding the last of the autumn colour.', 'Birds|Starlings are gathering in swirling flocks before dusk.', '@Birds|Wild swan numbers are building on the Ouse Washes.', 'Birds|Fieldfares and redwings are stripping the hedgerow berries.', 'Plants|Old man’s beard is draped over the hedges like smoke.', 'Birds|Tawny owls are calling through the long evenings.', 'Trees|Bare branches are starting to show this year’s nests.', '*Night sky|The Pleiades, a tight little cluster of stars, are up in the east after dark.', 'Birds|Robins are singing their thinner, sadder winter song.', '@Birds|Short-eared and barn owls hunt over rough Fen grassland before dusk.'],
+  ['Trees|Mistletoe is easy to spot now the branches are bare.', 'Trees|Holly berries are at their brightest, until the thrushes find them.', '@Birds|Thousands of wild swans and ducks are wintering on the Ouse Washes.', 'Birds|A mistle thrush will often guard its own berry tree all day.', 'Flowers|Winter jasmine is in flower on garden walls.', '*Night sky|Orion is rising in the east this evening.', 'Birds|Robins are singing, even after dark.', 'Birds|Starling flocks are at their biggest. Look up just before sunset.', 'Birds|Extra blackbirds have flown in from Scandinavia and northern Europe for the winter.', 'Plants|Frost and low sun make seed heads and grasses worth a look.']];
+function natureNote(){
+  const d = local(nowS()), m = d.getUTCMonth(), all = NATURE[m].filter(x => nearEly() || !x.includes('@')), D = data.daily, mild = D.temperature_2m_max[0] >= [11, 11, 12, 13, 15, 17, 18, 18, 16, 14, 13, 12][m] && D.precipitation_probability_max[0] < 50, eve = Math.max(nowS(), D.sunset[0] + 5400), clear = hourly('cloud_cover', eve) < 40;
+  for (let k = 0; k < all.length; k++) { const x = all[(d.getUTCDate() - 1 + k) % all.length], f = x.slice(0, x.search(/[A-Z]/)); if (f.includes('~') && !mild || f.includes('*') && !clear) continue; return x.slice(f.length).split('|') }
+}
+function skyNote(){ // today's weather doing something special, the rarest first
+  const now = nowS(), D = data.daily, d = local(now), md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate(), lat = PREVIEW ? 51.5 : place.lat, hrs = [...Array(14)].map((_, i) => now + i * 3600).filter(t => dayNo(t) === dayNo(now)), set = D.sunset[0], layer = (k, t) => hourly(data.hourly['cloud_cover_' + k] ? 'cloud_cover_' + k : 'cloud_cover', t);
+  if (hrs.some(t => snowy(codeAt(t)))) return ['Snow', 'There is snow in today’s forecast. If it settles, look for fresh animal tracks.'];
+  const evening = Math.max(now, set + 7200), dark = hourly('cloud_cover', evening) < 35 && hourly('cloud_cover', evening + 7200) < 45, shower = { 103: 'Quadrantid', 422: 'Lyrid', 505: 'Eta Aquariid', 812: 'Perseid', 1021: 'Orionid', 1117: 'Leonid', 1213: 'Geminid', 1222: 'Ursid' }[md];
+  if (shower && lat > 20 && dark) return ['Shooting stars', `The ${shower} meteor shower is around its peak tonight, and the sky looks clear. Best after midnight, away from street lights.`];
+  const bow = hrs.find(t => { const c = codeAt(t), e = sunAt(t, lat, PREVIEW ? 0 : place.lon).el; return c >= 80 && c <= 82 && hourly('cloud_cover', t) < 88 && e > 3 && e < 40 });
+  for (const [t, word] of [[D.sunrise[0], 'sunrise'], [set, 'sunset']]) { const low = layer('low', t), high = Math.max(layer('mid', t), layer('high', t)), c = codeAt(t); if (now < t + 900 && t - now < 9 * 3600 && low < 45 && high >= 25 && high <= 85 && c < 45) return [word === 'sunset' ? 'Sunset' : 'Sunrise', `Good chance of a colourful ${word} around ${clock(t)}. Broken cloud should catch the light.`] }
+  if (bow) return ['Rainbow', `Sunshine and showers around ${clock(Math.round(bow / 1800) * 1800)}. Stand with your back to the sun and look for a rainbow.`];
+  const fog = hrs.find(t => [45, 48].includes(codeAt(t)) && lightAt(t) === 'day'); if (fog) return ['Mist', nearEly() ? 'Misty for a time today. It can leave the cathedral floating above the Fens.' : 'Misty for a time today, which can make for lovely soft light.'];
+  const ph = moonAt(now + 7200), lit = (1 - Math.cos(ph)) / 2; if (dark && lit > .97) return ['Moon', 'The moon is full, or very nearly, and the sky should be clear enough to enjoy it tonight.'];
+  const dawn = D.sunrise.find(t => t > now); if (dawn && dawn - now < 14 * 3600 && hourly('temperature_2m', dawn) <= 0 && hourly('cloud_cover', dawn) < 45) return ['Frost', `A sparkling frost is likely at sunrise, around ${when(dawn)}.`];
+  if (dark && lit < .3) return ['Stars', `Clear and dark this evening, with little moonlight. A good night to look up.`];
+  const len = i => D.sunset[i] - D.sunrise[i], diff = Math.round((len(6) - len(0)) / 60); return diff ? ['Daylight', `In six days’ time there will be ${Math.abs(diff)} minute${Math.abs(diff) === 1 ? '' : 's'} ${diff > 0 ? 'more' : 'less'} daylight than today.`] : null;
+}
+function today(){
+  const { t, list } = dates(), on = list.filter(e => e.d === t), next = list.filter(e => e.d > t).slice(0, 3), uk = region().cc === 'GB', notes = [skyNote(), uk ? natureNote() : null].filter(Boolean), nice = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }), row = (a, b) => `<div><dt>${esc(a)}</dt><dd>${b}</dd></div>`, tell = e => `<b>${esc(e.name)}</b>${e.note ? '. ' + esc(e.note) : ''}`;
+  $('tdate').textContent = nice(t, { weekday: 'long', day: 'numeric', month: 'long' }); $('special').innerHTML = on.map(e => row('Today is', tell(e))).join('') + notes.map(n => row(n[0], esc(n[1]))).join('');
+  $('coming').innerHTML = next.map(e => row(nice(e.d, { weekday: 'short', day: 'numeric', month: 'short' }), tell(e))).join(''); $('soon').hidden = !next.length; $('tnote').hidden = !uk; lookUpDays();
+}
+
 function render(){
   if (!data) return;
   if (!slots(1).length) return fail('This forecast is out of date.');
@@ -268,7 +360,7 @@ function render(){
   $('unit').textContent = '°' + unit; $('place').textContent = PREVIEW ? 'Sample town' : place.name;
   for (const i of ['ctl', 'more', 'foot']) $(i).hidden = false;
   $('stamp').textContent = PREVIEW ? 'Sample weather.' : `Updated ${clock(fetched)}.`;
-  dial(); tips(); week();
+  dial(); today(); tips(); week();
 }
 function say(m){ $('note').hidden = !m; $('msg').textContent = m || '' }
 function fail(m){ // never leaves an old or invented forecast looking current
@@ -602,7 +694,7 @@ async function load(){
   findSights();
   const id = ++job, { lat, lon } = place;
   try {
-    const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,cloud_cover&minutely_15=precipitation&forecast_minutely_15=100&hourly=temperature_2m,apparent_temperature,weather_code,cloud_cover,uv_index,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&timeformat=unixtime&wind_speed_unit=mph&forecast_days=7`);
+    const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,cloud_cover&minutely_15=precipitation&forecast_minutely_15=100&hourly=temperature_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,uv_index,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&timeformat=unixtime&wind_speed_unit=mph&forecast_days=7`);
     if (id !== job) return; data = d; fetched = nowS(); say(place.rough ? 'Using a rough location from your internet connection. Tap the place name to change it.' : ''); $('demo').innerHTML = ''; render(); countSnow(place);
   } catch { if (id === job) fail('Couldn’t reach the forecast.') }
 }
@@ -611,12 +703,12 @@ async function locate(){
   const id = ++job; $('place').textContent = 'Finding you…';
   try {
     const { coords: c } = await new Promise((y, n) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(y, n, { timeout: 10000, maximumAge: 300000 }) : n());
-    const lat = +c.latitude.toFixed(2), lon = +c.longitude.toFixed(2); let name = 'Your location';
-    try { const g = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`); name = g.locality || g.city || name } catch {}
-    if (id === job) choose({ lat, lon, name, auto: 1 });
+    const lat = +c.latitude.toFixed(2), lon = +c.longitude.toFixed(2); let name = 'Your location', cc, nation;
+    try { const g = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`); name = g.locality || g.city || name; cc = g.countryCode; nation = g.principalSubdivision } catch {}
+    if (id === job) choose({ lat, lon, name, cc, nation, auto: 1 });
   } catch {
     try { const g = await get('https://get.geojs.io/v1/ip/geo.json'), lat = parseFloat(g.latitude), lon = parseFloat(g.longitude); if (!isFinite(lat) || !isFinite(lon)) throw 0;
-      if (id === job) choose({ lat, lon, name: g.city || 'Near you', auto: 1, rough: 1 });
+      if (id === job) choose({ lat, lon, name: g.city || 'Near you', cc: g.country_code, auto: 1, rough: 1 });
     } catch { if (id === job) { $('place').textContent = 'Choose a place'; $('head').textContent = 'Where are you?'; $('sub').textContent = 'Location is off or blocked. Search for your town instead.'; openFind(true) } }
   }
 }
@@ -668,7 +760,7 @@ $('another').onclick = async () => { $('another').disabled = true; await showSig
 $('sf').onsubmit = async e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) return; $('hits').textContent = 'Searching…';
   try { const r = (await get('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=' + encodeURIComponent(q))).results || [];
     $('hits').innerHTML = r.length ? r.map((x, i) => `<button type="button" data-i="${i}">${esc([x.name, x.admin1, x.country].filter(Boolean).join(', '))}</button>`).join('') : 'No match. Check the spelling or try a bigger town nearby.';
-    $('hits').onclick = v => { const b = v.target.closest('button'); if (b) { const x = r[b.dataset.i]; choose({ lat: x.latitude, lon: x.longitude, name: x.name }) } };
+    $('hits').onclick = v => { const b = v.target.closest('button'); if (b) { const x = r[b.dataset.i]; choose({ lat: x.latitude, lon: x.longitude, name: x.name, cc: x.country_code, nation: x.admin1 }) } };
   } catch { $('hits').textContent = 'Search isn’t responding. Try again in a moment.' } };
 startGL(); skySize.observe(cv); paint(nowS(), true); requestAnimationFrame(frame);
 addEventListener('scroll', () => document.querySelector('header').classList.toggle('on', scrollY > 8), { passive: true });

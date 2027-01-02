@@ -8,6 +8,8 @@ It is one file, `index.html`, with no build step and no API key. The small files
 
 The week list mentions snow when at least two of five weather centres forecast it. Under the clock it suggests the best time for a walk today and says whether frost is likely tonight.
 
+The Today section shows something worth looking out for, chosen from the day’s weather and what is usual in nature for the time of year, and the next key dates for the place: national days, bank holidays, festivals and clock changes. Diwali and Lunar New Year dates are built in up to 2030.
+
 ## Alerts on your phone
 
 `.github/workflows/alerts.yml` checks the forecast about every 15 minutes and sends a message to one phone when rain, storms, strong wind or frost are on the way. It stays quiet from 22:00 to 07:00.
@@ -22,6 +24,7 @@ GitHub can run checks late, and it pauses them after 60 days without a change to
 - BigDataCloud to turn coordinates into a place name
 - Wikipedia and Wikimedia Commons for nearby landmarks and photos
 - MET Norway as a spare forecast for alerts
+- GOV.UK and Nager.Date for public holidays
 - GeoJS for a rough location when location access is blocked
 
 Coordinates are rounded to two decimal places before they are sent.
